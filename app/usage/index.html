@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>AI API 用量面板</title>
+<link rel="stylesheet" href="/usage/styles.css">
+<link rel="manifest" href="/usage/manifest.webmanifest">
+</head>
+<body>
+<!-- 原顶栏控件保留在 DOM 里供脚本引用；可见入口已上移到主页面工具条 -->
+<div id="panelCtrls" hidden aria-hidden="true">
+  <span id="hostline"></span>
+  <span id="sumRemaining"></span><span id="sumToday"></span><span id="sumWeek"></span><span id="sumCount"></span>
+  <svg class="ring" viewBox="0 0 36 36" width="34" height="34">
+    <circle cx="18" cy="18" r="15.5" class="ring-bg"></circle>
+    <circle cx="18" cy="18" r="15.5" class="ring-fg" id="ringFg"></circle>
+  </svg>
+  <button class="btn btn-primary" id="btnRefreshAll"><span>全部刷新</span></button>
+  <label class="switch"><input type="checkbox" id="autoSwitch" checked><span class="switch-label">自动 <em id="autoHint">5 分钟</em></span></label>
+  <button class="btn btn-primary icon-only" id="btnAdd" aria-label="添加账号">+</button>
+  <button class="btn btn-ghost icon-only" id="btnSettings" title="设置">⚙</button>
+</div>
+
+<div id="offlineBar" class="offline-bar hidden">
+  <span class="ob-dot"></span>
+  <span class="ob-text">无法连接面板服务</span>
+  <button class="btn btn-ghost" id="btnRetry">立即重试</button>
+</div>
+
+<!-- 直接访问 /usage/ 时才显示；嵌在主页面时由外层工具条承担 -->
+<div class="solo-bar" id="soloBar">
+  <span class="solo-title"><i></i>AI 用量面板</span>
+  <span class="solo-stat">余额 <b id="soloRemaining">—</b></span>
+  <span class="solo-stat">今日 <b id="soloToday">—</b></span>
+  <span style="margin-left:auto"></span>
+  <button class="btn btn-primary" id="soloRefresh">全部刷新</button>
+  <button class="btn" id="soloAdd">+ 添加</button>
+  <button class="btn btn-ghost" id="soloSettings">设置</button>
+</div>
+
+<div id="gateBar" class="gate-bar hidden"></div>
+
+<main id="grid" class="grid"></main>
+
+<div id="empty" class="empty glass hidden">
+  <div class="empty-art">📊</div>
+  <h2>还没有监控任何账号</h2>
+  <p>把 DeepSeek、智谱 GLM、腾讯云 TokenHub 等平台的密钥加进来，就能在一个页面里实时看到还有多少额度。</p>
+  <button class="btn btn-primary" id="btnEmptyAdd">添加第一个账号</button>
+</div>
+
+<!-- 添加 / 编辑账号 -->
+<div class="modal-mask hidden" id="accountModal">
+  <div class="modal glass">
+    <div class="modal-head">
+      <h3 id="accountModalTitle">添加账号</h3>
+      <button class="btn btn-ghost icon-only close" data-close="accountModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>备注名称</label>
+        <input type="text" id="accName" placeholder="例如：主力账号 · 生产环境">
+      </div>
+      <div class="field">
+        <label>平台</label>
+        <div class="provider-grid" id="providerGrid"></div>
+      </div>
+      <div id="providerNotes" class="provider-notes hidden"></div>
+      <div class="field">
+        <label>数据延迟说明</label>
+        <div class="freshness-box" id="providerFreshness"></div>
+      </div>
+      <div id="dynamicFields"></div>
+      <div class="field-row">
+        <div class="field">
+          <label>提醒阈值（低于此值发邮件告警）</label>
+          <input type="number" id="accThreshold" step="0.01" placeholder="留空则使用全局阈值">
+        </div>
+        <div class="field">
+          <label>是否启用</label>
+          <select id="accEnabled">
+            <option value="yes">启用监控</option>
+            <option value="no">暂时停用</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>绑定网关上游（可选）</label>
+          <input type="text" id="accUpstream" list="gwUpstreamList" placeholder="如 deepseek；留空按厂商自动匹配">
+          <datalist id="gwUpstreamList"></datalist>
+          <p class="hint">余额低于「提醒阈值 × 50%」时，暂停这个上游前缀。</p>
+        </div>
+        <div class="field">
+          <label>余额熔断</label>
+          <select id="accForceAllow">
+            <option value="no">低于阈值时暂停（默认）</option>
+            <option value="yes">强制放行（不熔断）</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="advanced" id="estBox">
+        <summary>估算余额（平台查不到真实余额时用）</summary>
+        <div class="field-row">
+          <div class="field">
+            <label>基准余额</label>
+            <input type="number" id="accEstBase" step="0.01" placeholder="如 100">
+            <p class="hint">最近一次充值后账户里的金额；留空则不估算。</p>
+          </div>
+          <div class="field">
+            <label>基准时间</label>
+            <input type="datetime-local" id="accEstAt">
+            <p class="hint">从这一刻开始统计网关消耗，一般填充值时间。</p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>输入单价（元 / 百万 token）</label>
+            <input type="number" id="accEstIn" step="0.01" placeholder="如 1">
+          </div>
+          <div class="field">
+            <label>输出单价（元 / 百万 token）</label>
+            <input type="number" id="accEstOut" step="0.01" placeholder="如 2">
+          </div>
+        </div>
+        <div class="field">
+          <label>统计哪些模型（可选，逗号分隔）</label>
+          <input type="text" id="accEstModels" placeholder="deepseek；留空用平台默认前缀">
+        </div>
+        <p class="hint">
+          估算值 = 基准余额 − 网关记录消耗 × 单价，卡片上标「≈ 估算」。
+          它只依赖网关日志，所以余额接口调不通（例如用中转 Key）也能用；默认参与熔断，可在「设置 → 余额熔断」关掉。
+        </p>
+      </details>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="btnTestConn">测试连接</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" data-close="accountModal">取消</button>
+      <button class="btn btn-primary" id="btnSaveAccount">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="modal-mask hidden" id="settingsModal">
+  <div class="modal glass wide">
+    <div class="modal-head">
+      <h3>设置</h3>
+      <button class="btn btn-ghost icon-only close" data-close="settingsModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="settingsTabs">
+        <button class="tab active" data-tab="general">通用</button>
+        <button class="tab" data-tab="alert">邮件告警</button>
+        <button class="tab" data-tab="block">余额熔断</button>
+        <button class="tab" data-tab="log">告警记录</button>
+        <button class="tab" data-tab="about">说明</button>
+      </div>
+
+      <div class="tab-panel" data-panel="general">
+        <div class="field-row">
+          <div class="field">
+            <label>自动刷新间隔（秒）</label>
+            <input type="number" id="setInterval" min="10" step="10">
+            <p class="hint">默认 300 秒（5 分钟）。各家接口都很轻，5 分钟一次几乎不会碰到限频。</p>
+          </div>
+          <div class="field">
+            <label>紧凑排版</label>
+            <select id="setCompact">
+              <option value="no">标准卡片</option>
+              <option value="yes">紧凑（一屏多放几个）</option>
+            </select>
+            <p class="hint">账号较多时可以打开，卡片会变窄。</p>
+          </div>
+        </div>
+        <div class="field">
+          <label>访问地址</label>
+          <div class="url-list" id="urlList"></div>
+          <p class="hint">局域网地址可以直接用手机浏览器打开，实时数据完全同步。</p>
+        </div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="alert">
+        <div class="alert-banner" id="alertBanner"></div>
+        <div class="field">
+          <label>收件邮箱</label>
+          <div class="mail-list" id="alertToList"></div>
+          <button type="button" class="btn btn-ghost mail-add" id="btnAddMail">＋ 添加邮箱</button>
+          <p class="hint">可以添加任意多个（上限 20 个），告警邮件会同时投递到全部地址。</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>全局提醒阈值</label>
+            <input type="number" id="alertThreshold" step="0.01">
+            <p class="hint">余额低于该金额触发提醒；再低到阈值的 <span id="ratioHint">20%</span> 判定为「告急」；低于 <b>50%</b> 时网关自动熔断并返回 402。</p>
+          </div>
+          <div class="field">
+            <label>持续提醒间隔（分钟）</label>
+            <input type="number" id="alertRemind" min="1">
+            <p class="hint">一直低于阈值时，每隔这么久补发一封，避免刷屏。</p>
+          </div>
+        </div>
+        <label class="check-line"><input type="checkbox" id="alertEnabled"> 启用邮件告警</label>
+        <label class="check-line"><input type="checkbox" id="alertRecover"> 余额恢复后也发一封通知</label>
+        <label class="check-line"><input type="checkbox" id="alertPool"> 全部账号不可用时发一封（每 6 小时最多一次）</label>
+        <label class="check-line"><input type="checkbox" id="alertProbe"> 余额查询失败时发一封（不影响请求转发）</label>
+        <div class="field">
+          <label>按消耗速度预警（天）</label>
+          <input type="number" id="alertEta" min="0" step="1">
+          <p class="hint">按近 7 日均耗预测，剩余不足这么多天就提前提醒；填 0 关闭。</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>每日用量日报</label>
+            <label class="check-line"><input type="checkbox" id="reportEnabled"> 每天发一封汇总邮件</label>
+            <p class="hint">内容：各账号余额、今日/近 7 日消耗、日均、预计可用天数。</p>
+          </div>
+          <div class="field">
+            <label>发送时间（0–23 点）</label>
+            <input type="number" id="reportHour" min="0" max="23" step="1">
+            <p class="hint">到点后网关第一次刷新余额时发出，同一天只发一次。</p>
+          </div>
+        </div>
+
+        <details class="advanced">
+          <summary>发件邮箱 / SMTP 高级设置</summary>
+          <div class="field-row">
+            <div class="field">
+              <label>SMTP 服务器</label>
+              <input type="text" id="smtpHost">
+            </div>
+            <div class="field">
+              <label>端口</label>
+              <input type="number" id="smtpPort">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>发件邮箱</label>
+              <input type="text" id="smtpUser">
+            </div>
+            <div class="field">
+              <label>授权码</label>
+              <input type="password" id="smtpPass" placeholder="保持不变请留空">
+            </div>
+          </div>
+          <p class="hint">默认使用内置的告警邮箱（163 SMTP + SSL 465）。换成自己的邮箱时，请填 SMTP 授权码而非登录密码。</p>
+        </details>
+
+        <div class="inline-actions">
+          <button class="btn btn-ghost" id="btnTestMail">发送测试邮件</button>
+          <button class="btn btn-ghost" id="btnNotifyPerm">开启桌面通知</button>
+          <span class="test-result" id="mailTestResult"></span>
+        </div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="block">
+        <div class="block-preview" id="blockPreview"></div>
+
+        <label class="check-line"><input type="checkbox" id="blockEnabled">
+          启用余额熔断（低于熔断线时网关直接返回 402，请求不再发往上游）</label>
+
+        <div class="field">
+          <label>熔断线 = 提醒阈值 × <span id="blockRatioHint">50%</span></label>
+          <input type="range" id="blockRatio" min="10" max="100" step="5">
+          <p class="hint">提醒阈值取各账号自己的设置，没填则用全局阈值。比例调小＝只有快到零才拦，调大＝更早拦。</p>
+        </div>
+
+        <label class="check-line"><input type="checkbox" id="blockUseEstimate">
+          估算余额也参与熔断</label>
+        <p class="hint">
+          查不到真实余额的账号（例如 DeepSeek 只给中转 Key、调不了余额接口）会按
+          「基准余额 − 网关记录消耗 × 单价」估算剩余金额；打开后估算值低于熔断线同样会熔断。
+          估算不是平台真值，介意准确性可以关掉——但关掉后这类账号等于没有熔断。
+        </p>
+
+        <div class="field" style="margin-top:16px">
+          <label>熔断邮件</label>
+          <label class="check-line"><input type="checkbox" id="blockNotify">
+            熔断时发一封邮件（余额、熔断线、建议切换的上游）</label>
+          <label class="check-line"><input type="checkbox" id="blockNotifyRecover">
+            解除熔断时再发一封（充值后余额回到线上）</label>
+          <p class="hint">
+            同一上游绑了多个账号只发一封，正文列出全部触发账号；被熔断的账号不会再多发一封「余额偏低」，
+            避免同一次刷新收到两封。两个开关都关掉时，熔断只剩页面标注。
+          </p>
+        </div>
+
+        <div class="hint" style="margin-top:10px">
+          熔断只影响网关转发，不会停用账号：余额充值后下一轮刷新（默认 5 分钟）自动解除，也可以给账号勾选「余额低于阈值仍放行」强制跳过。
+        </div>
+
+        <div class="inline-actions" style="margin-top:14px">
+          <button class="btn btn-ghost" id="btnRestoreGate">恢复已忽略的熔断提示</button>
+          <span class="hint" id="gateMuteHint"></span>
+        </div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="log">
+        <div class="log-list" id="alertLogList"></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="about">
+        <div class="about-text">
+          <h4>数据是怎么来的</h4>
+          <ul>
+            <li><b>DeepSeek / 硅基流动 / Kimi / 阶跃 / Novita</b>：平台本身提供余额接口，直连查询，实时性强。</li>
+            <li><b>智谱 GLM</b>：读取官方两个接口——账户余额与窗口配额百分比（后者即控制台正在用的那条）。</li>
+            <li><b>腾讯云 TokenHub（hy4-preview）</b>：推理端点没有余额接口，改用腾讯云控制面 API 查账户余额与 Token 用量排行。</li>
+            <li><b>今日 / 近 7 日消耗</b>：除腾讯云外，各平台都不提供当日口径，因此由本面板按本地保存的历史快照差值推算，仅供参考。</li>
+          </ul>
+          <h4>延迟说明都标注在哪</h4>
+          <p>每张卡片右上角的数据源徽章即为延迟标注，鼠标悬停可看完整说明；添加账号时也会显示同一份说明。</p>
+          <h4>隐私</h4>
+          <p>密钥只保存在本机 <code>data/config.json</code>，除发往对应平台的官方接口外不会外传。建议定期备份 <code>data</code> 目录。</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" data-close="settingsModal">关闭</button>
+      <button class="btn btn-primary" id="btnSaveSettings">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 原始响应 -->
+<div class="modal-mask hidden" id="rawModal">
+  <div class="modal glass wide">
+    <div class="modal-head">
+      <h3>原始响应</h3>
+      <button class="btn btn-ghost icon-only close" data-close="rawModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" id="rawHint"></p>
+      <pre class="raw-box" id="rawBox">加载中…</pre>
+    </div>
+  </div>
+</div>
+
+<!-- 自定义确认框 -->
+<div class="modal-mask hidden" id="confirmModal">
+  <div class="modal glass small">
+    <div class="modal-head"><h3 id="confirmTitle">确认</h3></div>
+    <div class="modal-body"><p id="confirmText" class="confirm-text"></p></div>
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" id="confirmCancel">取消</button>
+      <button class="btn btn-danger" id="confirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="/usage/app.js"></script>
+<!-- zylas-brand -->
+<footer style="position:fixed;right:14px;bottom:6px;z-index:30;font:10px/1.5 ui-sans-serif,system-ui,sans-serif;color:rgba(148,163,184,.5);text-align:right;pointer-events:none;user-select:none">
+<a href="https://github.com/ZylasZylasin" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;pointer-events:auto">GitHub</a> ·
+<a href="https://www.zzoppi.top" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;pointer-events:auto">zzoppi.top</a> ·
+Zylas
+</footer>
+</body>
+</html>

@@ -1,0 +1,59 @@
+# 自托管 LLM 网关：13 类上游统一成 OpenAI 兼容地址，
+# 多 Key 轮换、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
+#
+# 本文件是「挂载代码卷」模式：不构建镜像，直接用官方 node 运行时跑 ./app。
+# 改完代码 docker compose restart 即生效，适合自己维护源码的场景。
+# 需要分发镜像时用 docker-compose.build.yml。
+#
+# 启动：docker compose up -d
+# 访问：http://<主机IP>:8999
+
+services:
+  llm-gateway:
+    image: node:20-alpine
+    container_name: llm-gateway
+    command: node /app/proxy.js
+    working_dir: /app
+
+    env_file:
+      - ./gateway.env
+
+    environment:
+      # 与 gateway.env 保持一致即可；这里显式声明，避免 env_file 缺失时静默用默认值
+      DATA_DIR: /app/data
+      USAGE_DATA_DIR: /app/data/usage
+      TZ: Asia/Shanghai
+
+    volumes:
+      # 代码目录只读挂载，容器不能改代码
+      - ./app:/app:ro
+      # 数据目录必须持久化，否则重建容器丢全部上游 Key 与用量
+      - ./data:/app/data
+
+    ports:
+      # 监听 0.0.0.0，同网段都能访问。
+      # 只允许本机访问改成 "127.0.0.1:8999:8999"。默认无鉴权，别直接映射公网。
+      - "8999:8999"
+
+    # 限制内存，避免异常增长拖垮整机；机器小可以改小或删掉
+    mem_limit: 1g
+
+    # 对应 Windows 版的 start-guard.bat：容器退出后自动拉起
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:'+(process.env.PORT||8999)+'/usage/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    # 容器内 DNS 与宿主机不一致时，把下面两行取消注释并改成你的 DNS
+    # dns:
+    #   - 223.5.5.5
+    #   - 119.29.29.29
+
+# 启用 Key 加密时，取消下面注释，并在 gateway.env 里设 SECRET_FILE=/run/secrets/llm_key
+# secrets:
+#   llm_key:
+#     file: ./secrets/secret.txt

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkBuddy 账号池</title>
+<link rel="stylesheet" href="/wb/styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hd">
+    <div class="brand">
+      <div class="logo">WB</div>
+      <div>
+        <h1>WorkBuddy 账号池</h1>
+        <div class="sub">签到 · 余额 · 登录 · 成长任务</div>
+      </div>
+    </div>
+    <div class="hd-actions">
+      <span id="svc" class="chip">连接中…</span>
+      <button class="btn" id="btnRefresh">刷新</button>
+      <button class="btn" id="btnSettings">签到计划</button>
+      <button class="btn" id="btnPanel">完整面板 ↗</button>
+      <button class="btn primary" id="btnAdd">＋ 添加账号</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="k">可用账号</div><div class="v" id="kHealthy">–</div><div class="s" id="kHealthySub">—</div></div>
+    <div class="kpi"><div class="k">剩余积分</div><div class="v accent" id="kCredits">–</div><div class="s" id="kCreditsSub">全部账号合计</div></div>
+    <div class="kpi"><div class="k">冷却 / 禁用</div><div class="v" id="kBad">–</div><div class="s">正在影响选号</div></div>
+    <div class="kpi"><div class="k">今日签到</div><div class="v" id="kCheckin">–</div><div class="s" id="kCheckinSub">—</div></div>
+    <div class="kpi"><div class="k">面板</div><div class="v sm" id="kPanel">–</div><div class="s" id="kPanelSub">—</div></div>
+  </section>
+
+  <section class="bar">
+    <button class="btn primary" id="btnCheckinAll">全部签到</button>
+    <button class="btn" id="btnBalanceAll">刷新全部余额</button>
+    <button class="btn" id="btnTravelAll">领取旅行奖励</button>
+    <button class="btn" id="btnCompAll">领取补偿</button>
+    <span class="hint" id="opHint"></span>
+    <span class="grow"></span>
+    <span class="hint" id="balanceAt"></span>
+  </section>
+
+  <section id="accounts" class="grid"></section>
+
+  <div id="empty" class="empty hidden">
+    <div class="big">账号池是空的</div>
+    <p>点右上角「添加账号」，用 WorkBuddy 官方授权流程登录一个账号。登录后网关就能用它转发请求、自动签到。</p>
+    <button class="btn primary" id="btnEmptyAdd">添加第一个账号</button>
+  </div>
+
+  <div id="banner" class="banner hidden"></div>
+</div>
+
+<!-- 添加账号 -->
+<div class="mask hidden" id="loginModal">
+  <div class="dlg">
+    <div class="dlg-hd"><h3>添加 WorkBuddy 账号</h3><button class="x" data-close="loginModal">✕</button></div>
+    <div class="dlg-bd">
+      <p class="tip">点「获取授权链接」后会在新窗口打开 WorkBuddy 官方登录页，登录完成会自动落盘并加入账号池。</p>
+      <div class="row">
+        <label>区域</label>
+        <select id="loginRealm">
+          <option value="cn">国内版（workbuddy.cn）</option>
+          <option value="global">国际版</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnGetUrl">获取授权链接</button>
+        <button class="btn hidden" id="btnOpenUrl">重新打开登录页</button>
+        <button class="btn hidden" id="btnCopyUrl">复制链接</button>
+      </div>
+      <div class="linkbox hidden" id="linkBox"></div>
+      <div class="poll hidden" id="pollBox"><span class="spin"></span><span id="pollText">等待登录…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 签到计划 -->
+<div class="mask hidden" id="cfgModal">
+  <div class="dlg">
+    <div class="dlg-hd"><h3>自动任务计划</h3><button class="x" data-close="cfgModal">✕</button></div>
+    <div class="dlg-bd">
+      <p class="tip">由面板按整点自动执行，改完立即生效（不需要重开网关）。</p>
+      <div class="cfg-row"><label><input type="checkbox" id="cCheckin"> 自动签到</label><input type="text" id="hCheckin" placeholder="9, 21"></div>
+      <div class="cfg-row"><label><input type="checkbox" id="cTravel"> 猫猫旅行</label><input type="text" id="hTravel" placeholder="9, 21"></div>
+      <div class="cfg-row"><label><input type="checkbox" id="cActivity"> 活跃上报</label><input type="text" id="hActivity" placeholder="10"></div>
+      <div class="cfg-row"><label><input type="checkbox" id="cKeepalive"> token 保活</label><input type="text" id="hKeepalive" placeholder="22"></div>
+      <p class="tip">时间填整点，逗号分隔（0–23）。关闭开关后该类任务不再执行。</p>
+    </div>
+    <div class="dlg-ft"><span class="grow"></span><button class="btn" data-close="cfgModal">取消</button><button class="btn primary" id="btnSaveCfg">保存</button></div>
+  </div>
+</div>
+
+<script src="/wb/app.js"></script>
+<!-- zylas-brand -->
+<footer style="position:fixed;right:14px;bottom:6px;z-index:30;font:10px/1.5 ui-sans-serif,system-ui,sans-serif;color:rgba(148,163,184,.5);text-align:right;pointer-events:none;user-select:none">
+<a href="https://github.com/ZylasZylasin" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;pointer-events:auto">GitHub</a> ·
+<a href="https://www.zzoppi.top" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;pointer-events:auto">zzoppi.top</a> ·
+Zylas
+</footer>
+</body>
+</html>

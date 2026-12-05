@@ -1,0 +1,12 @@
+# 构建上下文只需要 app/ 与 Dockerfile
+data/
+secrets/
+runtime/
+logs/
+run/
+node_modules/
+test/
+*.zip
+*.png
+*.log
+*-2026*

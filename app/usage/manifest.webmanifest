@@ -1,0 +1,14 @@
+{
+  "name": "AI API 用量面板",
+  "short_name": "用量面板",
+  "description": "多平台 LLM API 余额与用量监控",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080a11",
+  "theme_color": "#0b0d14",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

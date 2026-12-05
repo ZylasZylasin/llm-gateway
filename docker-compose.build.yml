@@ -1,0 +1,38 @@
+# 自托管 LLM 网关：13 类上游统一成 OpenAI 兼容地址，
+# 多 Key 轮换、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
+#
+# 本文件是「构建镜像」模式：镜像里只含 app/，data 仍然挂载在宿主机。
+# 构建并启动：docker compose -f docker-compose.build.yml up -d --build
+# 生产环境请用具体版本号，不要只用 latest。
+
+services:
+  llm-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: llm-gateway:v22-r15
+    container_name: llm-gateway
+
+    env_file:
+      - ./gateway.env
+
+    volumes:
+      - ./data:/app/data
+
+    ports:
+      - "8999:8999"
+
+    mem_limit: 1g
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:'+(process.env.PORT||8999)+'/usage/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+# 启用 Key 加密时取消注释，并在 gateway.env 里设 SECRET_FILE=/run/secrets/llm_key
+# secrets:
+#   llm_key:
+#     file: ./secrets/secret.txt
