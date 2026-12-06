@@ -26,7 +26,7 @@ A self-hosted gateway that unifies multiple LLM providers behind one OpenAI-comp
 
 ### Windows
 
-1. 从 [Releases](../../releases) 下载 `llm-gateway-v22-windows-x64-r15.zip`，解压到固定目录（如 `D:\llm-gateway`）
+1. 从 [Releases](../../releases) 下载 `llm-gateway-v22-r17-windows-x64-portable.zip`，解压到固定目录（如 `D:\llm-gateway`）
 2. 双击 `start-gateway.bat`
 3. 浏览器打开 `http://127.0.0.1:8999`
 

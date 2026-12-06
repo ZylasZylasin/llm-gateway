@@ -6,10 +6,12 @@
 
 不需要数据库，不需要 npm install，一个容器 + 一个数据目录就能跑。
 
-> 包内程序版本：**v22 (r15)**，与 Windows 版同源同版本，
-> `app/` 24 个文件逐字节相同（md5 全一致）。
-> r15 相对 r14 只动两处：`proxy.js` 里 4 条提示按平台分支（容器内不再出现
-> 「双击 bat」「Windows 版没有自动重启」「ipconfig /all」），`usage-router.js` 改一行注释。
+> 包内程序版本：**v22 (r17)**，与 Windows 版同源同版本，
+> `app/` 25 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
+> r17 相对 r16：仅修正文档表述——`DEPLOY.md` 的版本归属说明与 `app/` 文件计数口径，
+> 程序代码、启动脚本、二进制均未改动。
+> r15 阶段的两项实质变化（启动脚本身份标识、`wb2api` 修复版）保持不变，
+> 详见 `docs/WB2API-PATCH.md`。
 
 ---
 
@@ -23,7 +25,7 @@ llm-gateway-docker/
 ├── gateway.env               全部环境变量，通常只需要改 TARGETS
 ├── DOCKER-README.md          完整说明（能力清单、配置表、FAQ）
 ├── DEPLOY.md               本文件
-├── app/                      程序本体（24 个文件）
+├── app/                      程序本体（25 个文件）
 │   ├── proxy.js              网关主程序
 │   ├── usage-router.js       用量面板后端
 │   ├── wb-router.js          WorkBuddy 账号池路由（容器内不可用，见第 6 节）
