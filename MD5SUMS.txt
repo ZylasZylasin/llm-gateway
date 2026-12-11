@@ -1,5 +1,6 @@
 c5e85cf87c043a08e4073414baac9b58  .dockerignore
 145319ef2c081c204d5fa3310b494932  .gitignore
+99c308c185ca4c15a23acb8f303bc0cf  ABOUT.txt
 d41d8cd98f00b204e9800998ecf8427e  app/data/.gitkeep
 b1cb39feb0bfc9877a683830a0d12eaa  app/lib/alert.js
 49a953b8e30c42f4d3cbc620d55cf65f  app/lib/asr-dashscope.js
@@ -36,6 +37,7 @@ e445c593f3b199e87073c94d626a45b4  docs/images/llm-gateway-bench.webp
 d8ac80ea8285e6b5b8e74de28df29ca2  docs/images/llm-gateway-overview.webp
 6d68ed85411a266efced4ddf001e93ac  docs/images/llm-gateway-usage.webp
 1d777971a294e485f113ee93401eba5f  docs/images/llm-gateway-workbuddy.webp
+1bf13b8daa3ef805f9904d2003715732  docs/WB2API-PATCH.md
 03d9d825f9ce560eab898b62f183e1c9  gateway.env
 be867a377557dd3ee54692baf721154b  LICENSE
 f373c2356a0819b739d223a415cb25e9  push.bat
@@ -52,4 +54,5 @@ d6cea6643e45c3c97814eeb603e66ad6  start-debug.bat
 a567d0e822372cb1e08daba60ed29df5  start-gateway.bat
 abcd0908ed0cb13634ab19fa19fa2dfc  start-guard.bat
 b86d8d7958c27b68b1ea20f96daad8dd  stop-gateway.bat
+bba151f9cdef81bf2964f921d31bc34a  THIRD-PARTY-NOTICES.txt
 d3afa86d174185593bdb854d11119329  USAGE.txt
