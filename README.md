@@ -2,6 +2,8 @@
 
 # LLM Gateway
 
+**简体中文** ｜ [English](README.en.md)
+
 <p align="center"><img src="docs/images/llm-gateway-overview.webp" width="860" alt="总览：网关在线状态、本地模型、云端余额与最近请求"><br><sub>总览：网关在线状态、本地模型、云端余额与最近请求</sub></p>
 
 <p align="center"><img src="docs/images/llm-gateway-usage.webp" width="860" alt="用量：7 个上游账号的余额、额度走势与预计可用天数"><br><sub>用量：7 个上游账号的余额、额度走势与预计可用天数</sub></p>

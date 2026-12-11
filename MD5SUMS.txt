@@ -41,7 +41,8 @@ d8ac80ea8285e6b5b8e74de28df29ca2  docs/images/llm-gateway-overview.webp
 03d9d825f9ce560eab898b62f183e1c9  gateway.env
 be867a377557dd3ee54692baf721154b  LICENSE
 f373c2356a0819b739d223a415cb25e9  push.bat
-0bfc671d8ebbea39816e52db726498f2  README.md
+c861d77e1f27f577992dd1b9f491e902  README.en.md
+5620d49e73ed82756ac573ee9a482984  README.md
 abf27a405fe2342281edac68857f784b  scripts/envfile.js
 8fbb30c01825d30d21aa1f52a0b8ce0b  scripts/guard.js
 be562627622c9a63cc85b782803786f0  scripts/launch.js
