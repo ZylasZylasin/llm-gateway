@@ -2,6 +2,17 @@
 
 # LLM Gateway
 
+<p align="center"><img src="docs/images/llm-gateway-overview.webp" width="860" alt="总览：网关在线状态、本地模型、云端余额与最近请求"><br><sub>总览：网关在线状态、本地模型、云端余额与最近请求</sub></p>
+
+<p align="center"><img src="docs/images/llm-gateway-usage.webp" width="860" alt="用量：7 个上游账号的余额、额度走势与预计可用天数"><br><sub>用量：7 个上游账号的余额、额度走势与预计可用天数</sub></p>
+
+<p align="center"><img src="docs/images/llm-gateway-monitor.webp" width="860" alt="实时监控：8 个上游的连通性、延迟与 RPM"><br><sub>实时监控：8 个上游的连通性、延迟与 RPM</sub></p>
+
+<p align="center"><img src="docs/images/llm-gateway-workbuddy.webp" width="860" alt="WorkBuddy 账号池：多账号调度与余额管理"><br><sub>WorkBuddy 账号池：多账号调度与余额管理</sub></p>
+
+<p align="center"><img src="docs/images/llm-gateway-bench.webp" width="860" alt="测速：本地推理 TTFB、实时速度与 token 吞吐"><br><sub>测速：本地推理 TTFB、实时速度与 token 吞吐</sub></p>
+
+
 自托管的 LLM 网关：把多种上游统一成一套 OpenAI 兼容接口，附带多 Key 轮换、失败重试、余额熔断和用量面板。
 
 A self-hosted gateway that unifies multiple LLM providers behind one OpenAI-compatible API, with key rotation, retry, balance circuit-breaking, and a usage dashboard.
