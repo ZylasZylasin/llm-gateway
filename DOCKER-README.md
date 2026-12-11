@@ -193,6 +193,6 @@ Docker 镜像里不含 `runtime/`，`/workbuddy/v1/*` 不可用，其余功能�
 
 ## 10. 镜像与版本
 
-- 镜像标签与程序版本对齐：`llm-gateway:v22-r17`，同时打 `latest` 时生产请用具体版本号
+- 镜像标签与程序版本对齐：`llm-gateway:v22-r18`，同时打 `latest` 时生产请用具体版本号
 - 构建：`docker compose -f docker-compose.build.yml build`
-- 本版本代码与 Windows 版同源同版本（v22 / r17），`app/` 25 个文件（含 `data/.gitkeep` 占位）逐字节相同；账号池仍为 Windows 独有
+- 本版本代码与 Windows 版同源同版本（v22 / r18），`app/` 25 个文件（含 `data/.gitkeep` 占位）逐字节相同；账号池仍为 Windows 独有

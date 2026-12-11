@@ -2,7 +2,6 @@
   LLM 算力指挥中心 · 网关     Windows 独立版  ·  v22 (r18)
 ==============================================================
 
-  作者：Zylas ｜ GitHub：https://github.com/ZylasZylasin ｜ 个人站：https://www.zzoppi.top
 不需要 Docker，不需要安装 Node，解压后双击就能跑。
 适用于 64 位 Windows 10 / 11（包内 node.exe 是 x64 版本）。
 
