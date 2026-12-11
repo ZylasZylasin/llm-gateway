@@ -1,0 +1,25 @@
+==============================================================
+  关于本项目
+==============================================================
+
+LLM 算力指挥中心 · 网关   v22 (r18)
+
+作者     ：Zylas
+GitHub   ：https://github.com/ZylasZylasin
+个人网站 ：https://www.zzoppi.top
+联系邮箱 ：zylas.zzoppi@outlook.com
+
+源码仓库
+  https://github.com/ZylasZylasin/llm-gateway
+  本包是该仓库的打包产物，程序代码与仓库内 app/ 目录完全一致。
+
+许可证
+  MIT License
+  Copyright (c) 2026 Zylas (ZylasZylasin)
+
+第三方组件
+  见同目录 THIRD-PARTY-NOTICES.txt
+
+反馈
+  有问题请到 GitHub Issues 提，或在个人网站留言。
+==============================================================

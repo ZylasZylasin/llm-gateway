@@ -34,17 +34,48 @@ function readJson(file, fallback) {
 // 后一次会把前一次的定时器 clearTimeout 掉，config.json 永远落不了盘
 // （表现为：删掉的账号重启后复活、告警状态回滚）。
 const writeTimers = new Map();
+// 待写内容按文件记住最新一份：退出时用它补写，避免 400ms 窗口内丢数据
+const pendingWrites = new Map();
+
 function writeJsonThrottled(file, obj) {
+  pendingWrites.set(file, obj);
   clearTimeout(writeTimers.get(file));
   writeTimers.set(file, setTimeout(() => {
     writeTimers.delete(file);
+    const data = pendingWrites.get(file);
+    pendingWrites.delete(file);
     try {
-      writeJsonNow(file, obj);
+      writeJsonNow(file, data);
     } catch (e) {
       // 写盘失败不能把服务带走（Windows 上杀软/OneDrive 锁文件时会报 EPERM）
       console.warn('[store] 写入失败，已跳过本次：' + file + ' · ' + e.message);
     }
   }, 400));
+}
+
+// 把还没落盘的写入立刻执行掉。告警去重完全依赖 alertStates 落盘，
+// 丢一次就会在重启后把旧告警重新发一遍，所以退出前必须 flush。
+function flushPendingWrites() {
+  for (const [file, obj] of pendingWrites) {
+    clearTimeout(writeTimers.get(file));
+    writeTimers.delete(file);
+    try {
+      writeJsonNow(file, obj);
+    } catch (e) {
+      console.warn('[store] 退出前写入失败：' + file + ' · ' + e.message);
+    }
+  }
+  pendingWrites.clear();
+}
+
+process.on('exit', flushPendingWrites);
+// SIGINT / SIGTERM 的默认行为不触发 exit 钩子，只能自己接管后再退出。
+// 注册监听器会取消默认终止，因此这里 flush 完必须显式 process.exit。
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    flushPendingWrites();
+    process.exit(0);
+  });
 }
 
 function writeJsonNow(file, obj) {
@@ -508,5 +539,6 @@ module.exports = {
   getHistory,
   stats,
   dedupeAccounts,
+  flushPendingWrites,
   DATA_DIR,
 };

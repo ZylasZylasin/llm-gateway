@@ -314,12 +314,31 @@ async function notifyAnomalies(snapshots, ctx) {
     store.setAlertState('__pool__', { poolDownAt: 0 });
   }
 
-  // 余额查询失败：只影响「能不能判断余额」，请求照常转发
+  // 余额查询失败：只影响「能不能判断余额」，请求照常转发。
+  // 告警节流规则：
+  //   1) 同类问题 1 小时内最多一条，失败列表抖动（1→2→1）不再逐次触发；
+  //   2) 只有升级才发——首次失败、失败账号数增加；
+  //   3) 状态没变但持续失败，每 6 小时提醒一次；
+  //   4) 全部恢复必发，不受最小间隔限制。
+  const PROBE_MIN_GAP_MS = 60 * 60 * 1000;
+  const PROBE_REMIND_MS = 6 * 3600 * 1000;
+
   const fails = active.filter((s) => s.ok === false);
   const probeState = store.getAlertState('__probe__') || {};
+  const prevSig = String(probeState.sig || '');
+  const prevCount = Number(probeState.count || 0);
+  const lastSentAt = Number(probeState.lastSentAt || 0);
+  const sig = fails.map((s) => s.accountId).sort().join(',');
+  const ids = sig ? sig.split(',') : [];
+  const prevIds = prevSig ? prevSig.split(',') : [];
+  const added = ids.filter((id) => prevIds.indexOf(id) === -1);
+  const upgraded = !prevSig || added.length > 0 || fails.length > prevCount;
+
   if (fails.length) {
-    const sig = fails.map((s) => s.accountId).sort().join(',');
-    if (cfg.notifyOnProbeFail !== false && (probeState.sig !== sig || now - (probeState.at || 0) > 6 * 3600 * 1000)) {
+    const send = cfg.notifyOnProbeFail !== false &&
+      (upgraded ? now - lastSentAt >= PROBE_MIN_GAP_MS : now - lastSentAt >= PROBE_REMIND_MS);
+
+    if (send) {
       events.push({
         type: 'warn', level: 1, uid: '__probe__',
         name: `${fails.length} 个账号余额查询失败`, providerName: '查询失败',
@@ -328,10 +347,27 @@ async function notifyAnomalies(snapshots, ctx) {
         unit: '', remaining: 0, threshold: 0,
         todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
       });
-      store.setAlertState('__probe__', { sig, at: now });
     }
-  } else if (probeState.sig) {
-    store.setAlertState('__probe__', { sig: '', at: now });
+
+    // 无论发不发都记录当前状态。原来只在发送时写，基准一直是旧值，
+    // 列表一变就被判成新事件——这是抖动刷屏的直接原因。
+    store.setAlertState('__probe__', Object.assign(
+      { sig, count: fails.length, at: now },
+      send ? { lastSentAt: now } : {},
+    ));
+  } else if (prevSig) {
+    // 恢复：好消息必发，不占「1 小时一条」的额度
+    if (cfg.notifyOnProbeFail !== false) {
+      events.push({
+        type: 'recover', level: 0, uid: '__probe__',
+        name: '余额查询已恢复', providerName: `${active.length} 个账号可查`,
+        note: '此前查询失败的账号已全部恢复，余额判断重新可用',
+        unit: '', remaining: 0, threshold: 0,
+        todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
+      });
+    }
+    // lastSentAt 归零：恢复后若马上又失败，应当立刻通知，而不是被上一轮的间隔压住
+    store.setAlertState('__probe__', { sig: '', count: 0, at: now, lastSentAt: 0 });
   }
 
   if (!events.length) return null;
