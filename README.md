@@ -4,6 +4,8 @@
 
 **简体中文** ｜ [English](README.en.md)
 
+> **In short:** A self-hosted LLM gateway that puts every provider you hold behind one OpenAI-compatible endpoint. Unlike general-purpose gateways, it tracks **how much credit is left in each upstream account**, breaks the circuit before the money runs out, and recovers automatically after a top-up. No database — all state in one JSON file. Ships as a zero-dependency Windows build and a Docker image from the same code.
+
 <p align="center"><img src="docs/images/llm-gateway-overview.webp" width="860" alt="总览：网关在线状态、本地模型、云端余额与最近请求"><br><sub>总览：网关在线状态、本地模型、云端余额与最近请求</sub></p>
 
 <p align="center"><img src="docs/images/llm-gateway-usage.webp" width="860" alt="用量：7 个上游账号的余额、额度走势与预计可用天数"><br><sub>用量：7 个上游账号的余额、额度走势与预计可用天数</sub></p>
@@ -89,12 +91,23 @@ SSE 原样转发，不改写、不缓冲整包、不等到结束才吐。首字�
 
 one-api、new-api 这类项目做得很好，覆盖面广、渠道多、有计费体系，适合对外提供服务。**LLM Gateway 的定位不一样：它是给「一个人或一个小团队自用」设计的，重点不在渠道数量和计费，而在于「自己的钱别白花、活别断在半路」。**
 
-具体差别：
+| 能力 | LLM Gateway | one-api | new-api | LiteLLM |
+|---|:---:|:---:|:---:|:---:|
+| **上游账号余额实时查询** | ✅ 按账号逐个查 | ❌ | ❌ | ❌ |
+| **余额阈值熔断** | ✅ 达阈值即断 | ❌ | ❌ | ⚠️ 仅支出上限 |
+| **充值后自动恢复** | ✅ 下轮轮询解冻 | ❌ | ❌ | ❌ |
+| **无需数据库** | ✅ 单 JSON 文件 | ❌ 必需 | ❌ 必需 | ⚠️ 生产建议 PG/Redis |
+| **状态单文件可迁移** | ✅ 拷走即用 | ❌ | ❌ | ❌ |
+| **本地推理测速** | ✅ 内置 llm-bench | ❌ | ❌ | ❌ |
+| **请求隐私扫描** | ✅ | ❌ | ❌ | ❌ |
+| **多用户与计费体系** | ❌ 不提供 | ✅ | ✅✅ | ⚠️ 部分 |
+| **渠道 / 模型覆盖广度** | 取决于你配多少 | 广 | 最广 | 最广 |
 
-- 它们侧重**多用户分发**，本项目侧重**单人多账号的余额与稳定性管理**
-- 它们通常需要一套数据库，本项目所有状态落在一个 JSON 文件里，拷走就能迁移
-- 它们对余额的处理多是「记录消耗」，本项目是**主动熔断 + 自动恢复**
-- 本项目额外提供本地推理测速和隐私扫描，这两块在通用网关里通常没有
+> ✅ 支持 ｜ ⚠️ 有限或需额外配置 ｜ ❌ 不提供
+>
+> 表中对比基于各项目公开文档整理，时间点为 2026 年 12 月。这些项目迭代很快，具体能力请以各自的官方文档为准。
+
+**这张表最需要看清的一点**：one-api 系列和 LiteLLM 管理的「余额 / 额度」是**分配给你用户的使用配额**，而这里说的是**你上游账号里还剩多少钱**。前者解决「谁能用多少」，后者解决「我自己的钱什么时候会花完」。两者不冲突，也不互相替代。
 
 如果你的场景是对外提供服务、需要用户体系和计费，用 one-api 那类更合适；如果你是自己在用、手上有一堆平台的 Key、不想哪天突然发现某家欠费了，这个更对路。
 

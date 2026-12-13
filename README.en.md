@@ -87,12 +87,23 @@ Both builds run the same `app/` code and behave identically, byte for byte.
 
 Projects like one-api and new-api are excellent: broad provider coverage, many channels, a full billing system, well suited to serving users at scale. **LLM Gateway has a different target: it is designed for one person or one small team running their own stack.** The emphasis is not on channel count or billing, but on *not wasting your own money* and *not letting work die halfway through.*
 
-Concretely:
+| Capability | LLM Gateway | one-api | new-api | LiteLLM |
+|---|:---:|:---:|:---:|:---:|
+| **Live upstream account balance** | ✅ per account | ❌ | ❌ | ❌ |
+| **Balance-threshold circuit breaking** | ✅ breaks at threshold | ❌ | ❌ | ⚠️ spend cap only |
+| **Automatic recovery after top-up** | ✅ unfreezes next poll | ❌ | ❌ | ❌ |
+| **No database required** | ✅ single JSON file | ❌ required | ❌ required | ⚠️ PG/Redis advised |
+| **Portable state (copy one file)** | ✅ | ❌ | ❌ | ❌ |
+| **Local inference benchmark** | ✅ built-in llm-bench | ❌ | ❌ | ❌ |
+| **Request privacy scanning** | ✅ | ❌ | ❌ | ❌ |
+| **Multi-user and billing** | ❌ not offered | ✅ | ✅✅ | ⚠️ partial |
+| **Provider / model breadth** | as many as you configure | broad | broadest | broadest |
 
-- They optimise for **multi-user distribution**; this project optimises for **balance and stability management across one person's many accounts**
-- They typically require a database; here all state lives in one JSON file you can copy elsewhere and take with you
-- Their handling of balance is mostly "record consumption"; here it is **proactive circuit-breaking plus automatic recovery**
-- This project additionally ships local inference benchmarking and privacy scanning, which general-purpose gateways usually lack
+> ✅ supported ｜ ⚠️ limited or requires extra setup ｜ ❌ not offered
+>
+> This comparison is compiled from each project's public documentation as of December 2026. All of these iterate quickly — check their own docs for current capability.
+
+**The distinction worth noticing:** the "balance" that one-api-family projects and LiteLLM manage is the **usage quota you allocate to your own users**. What's described here is **how much credit is left in your upstream accounts**. The former answers "who can use how much"; the latter answers "when will my own money run out." They solve different problems and don't replace each other.
 
 If your scenario is serving external users with accounts and billing, the one-api family is a better fit. If you're running it yourself, hold keys on a pile of providers, and don't want to discover one day that an account went negative — this is closer to what you want.
 
