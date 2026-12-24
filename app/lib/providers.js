@@ -63,6 +63,25 @@ function fmtTok(n) {
   return String(Math.round(v));
 }
 
+/**
+ * 通用「模型列表探活」：GET 一个返回 {data:[...]}、{models:[...]} 或 [...] 的地址。
+ * 只读、不消耗 token；只说明 Key 是否有效与可用模型数，不声称余额。
+ */
+async function probeModelsList(url, headers, label) {
+  const res = await requestJson(url, { method: 'GET', headers });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (res.text || '').slice(0, 200));
+  const data = res.data || {};
+  const list = Array.isArray(data.data) ? data.data : (Array.isArray(data.models) ? data.models : (Array.isArray(data) ? data : []));
+  const names = list.map((x) => (x && (x.id || x.name || x.model)) || '').filter(Boolean);
+  const extra = [
+    { label: (label || '节点') + '状态', value: '在线' },
+    { label: '可用模型', value: names.length + ' 个' },
+  ];
+  if (names.length) extra.push({ label: '模型清单', value: names.slice(0, 5).join('、') + (names.length > 5 ? ' …' : '') });
+  extra.push({ label: '额度', value: '官方无普通 Key 可用的余额接口，请到控制台查看' });
+  return { unit: null, remaining: null, extra, raw: data, available: true };
+}
+
 const CUSTOM_PROVIDER = {
   id: 'custom',
   name: '自定义接口',
@@ -951,6 +970,258 @@ const PROVIDERS = [
       const opts = Object.assign({}, options);
       if (!opts.baseUrl) opts.baseUrl = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
       return openAiCompatResolve(cred, opts, '百炼');
+    },
+  },
+
+  {
+    id: 'openai',
+    name: 'OpenAI',
+    vendor: 'OpenAI',
+    color: '#10a37f',
+    icon: 'OA',
+    kind: 'bearer',
+    modelsHint: 'GPT 系列，如 gpt-6.3-astra（以 /v1/models 实测为准）',
+    docs: 'https://platform.openai.com/docs/api-reference',
+    consoleUrl: 'https://platform.openai.com/usage',
+    consoleLabel: '控制台 · Usage',
+    notes:
+      '官方不向普通 API Key 开放余额接口（账单接口要 Admin Key 调 /v1/organization/costs）。' +
+      '本条目走 GET /v1/models 探活：验证 Key 是否有效、列出可用模型数量。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1/models' },
+      { scope: '余额', level: 'unknown', note: '官方无普通 Key 可用接口，控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'sk-...', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://api.openai.com/v1', placeholder: 'https://api.openai.com/v1' },
+      { key: 'balancePath', label: '额度字段路径（可选）', type: 'text', placeholder: '留空则只显示在线状态与模型数' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const opts = Object.assign({}, options);
+      if (!opts.baseUrl) opts.baseUrl = 'https://api.openai.com/v1';
+      return openAiCompatResolve(cred, opts, 'OpenAI');
+    },
+  },
+
+  {
+    id: 'anthropic',
+    name: 'Anthropic Claude',
+    vendor: 'Anthropic',
+    color: '#d97757',
+    icon: 'AN',
+    kind: 'bearer',
+    modelsHint: 'Claude 系列（以 /v1/models 实测为准）',
+    docs: 'https://platform.claude.com/docs/en/api/overview',
+    consoleUrl: 'https://platform.claude.com/settings/usage',
+    consoleLabel: '控制台 · Usage',
+    notes:
+      '鉴权是 x-api-key + anthropic-version 两个头，不是 Bearer。' +
+      '本条目走 GET /v1/models 探活（只读，不消耗 token）；余额/用量接口需要 Admin Key，普通 Key 用不了。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1/models' },
+      { scope: '余额 / 用量', level: 'unknown', note: '需 Admin Key，控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'sk-ant-...', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://api.anthropic.com', placeholder: 'https://api.anthropic.com' },
+      { key: 'anthropicVersion', label: 'anthropic-version', type: 'text', value: '2023-06-01' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const base = String(options.baseUrl || 'https://api.anthropic.com').replace(/\/+$/, '');
+      const ver = String(options.anthropicVersion || '2023-06-01');
+      return probeModelsList(base + '/v1/models?limit=100', { 'x-api-key': cred.apiKey || '', 'anthropic-version': ver }, 'Claude');
+    },
+  },
+
+  {
+    id: 'gemini',
+    name: 'Google Gemini',
+    vendor: 'Google',
+    color: '#4285f4',
+    icon: 'GM',
+    kind: 'bearer',
+    modelsHint: 'Gemini 系列，如 gemini-3.8-flash（以 /v1beta/models 实测为准）',
+    docs: 'https://aistudio.google.com/api-reference/generate-content',
+    consoleUrl: 'https://aistudio.google.com/app/apikey',
+    consoleLabel: 'AI Studio · API Keys',
+    notes: '鉴权用 x-goog-api-key 头（官方也支持 ?key=）。本条目走 GET /v1beta/models 探活（只读，不消耗 token）。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1beta/models' },
+      { scope: '余额 / 用量', level: 'unknown', note: '按项目计费，控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'AIza...', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://generativelanguage.googleapis.com/v1beta', placeholder: 'https://generativelanguage.googleapis.com/v1beta' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const base = String(options.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      return probeModelsList(base + '/models?pageSize=200', { 'x-goog-api-key': cred.apiKey || '' }, 'Gemini');
+    },
+  },
+
+  {
+    id: 'xai',
+    name: 'xAI Grok',
+    vendor: 'xAI',
+    color: '#111827',
+    icon: 'XG',
+    kind: 'bearer',
+    modelsHint: 'Grok 系列，如 grok-4.7（以 /v1/models 实测为准）',
+    docs: 'https://docs.grok.com/',
+    consoleUrl: 'https://console.x.ai/',
+    consoleLabel: '控制台 · API Keys',
+    notes: 'OpenAI 兼容，官方文档示例 base_url 为 https://api.grok.com/v1。本条目走 GET /v1/models 探活。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'xai-...', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://api.grok.com/v1', placeholder: 'https://api.grok.com/v1' },
+      { key: 'balancePath', label: '额度字段路径（可选）', type: 'text', placeholder: '留空则只显示在线状态与模型数' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const opts = Object.assign({}, options);
+      if (!opts.baseUrl) opts.baseUrl = 'https://api.grok.com/v1';
+      return openAiCompatResolve(cred, opts, 'Grok');
+    },
+  },
+
+  {
+    id: 'mistral',
+    name: 'Mistral AI',
+    vendor: 'Mistral AI',
+    color: '#ff7000',
+    icon: 'MI',
+    kind: 'bearer',
+    modelsHint: 'Mistral / Codestral / Pixtral 等（以 /v1/models 实测为准）',
+    docs: 'https://docs.mistral.ai/api/',
+    consoleUrl: 'https://console.mistral.ai/',
+    consoleLabel: '控制台 · API Keys',
+    notes: 'OpenAI 兼容，base https://api.mistral.ai/v1。本条目走 GET /v1/models 探活。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://api.mistral.ai/v1', placeholder: 'https://api.mistral.ai/v1' },
+      { key: 'balancePath', label: '额度字段路径（可选）', type: 'text', placeholder: '留空则只显示在线状态与模型数' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const opts = Object.assign({}, options);
+      if (!opts.baseUrl) opts.baseUrl = 'https://api.mistral.ai/v1';
+      return openAiCompatResolve(cred, opts, 'Mistral');
+    },
+  },
+
+  {
+    id: 'groq',
+    name: 'Groq',
+    vendor: 'Groq',
+    color: '#f55036',
+    icon: 'GQ',
+    kind: 'bearer',
+    modelsHint: 'Llama / Qwen / Kimi 等 Groq 托管模型（以 /openai/v1/models 实测为准）',
+    docs: 'https://console.groq.com/docs/openai',
+    consoleUrl: 'https://console.groq.com/keys',
+    consoleLabel: '控制台 · API Keys',
+    notes: 'OpenAI 兼容，base https://api.groq.com/openai/v1。本条目走 GET /openai/v1/models 探活。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /openai/v1/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'gsk_...', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://api.groq.com/openai/v1', placeholder: 'https://api.groq.com/openai/v1' },
+      { key: 'balancePath', label: '额度字段路径（可选）', type: 'text', placeholder: '留空则只显示在线状态与模型数' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const opts = Object.assign({}, options);
+      if (!opts.baseUrl) opts.baseUrl = 'https://api.groq.com/openai/v1';
+      return openAiCompatResolve(cred, opts, 'Groq');
+    },
+  },
+
+  {
+    id: 'volcengine',
+    name: '火山方舟（豆包）',
+    vendor: '字节跳动 · 火山引擎',
+    color: '#1664ff',
+    icon: 'VE',
+    kind: 'bearer',
+    modelsHint: 'doubao-seed 系列 / Seedance / Seedream（以方舟控制台为准）',
+    docs: 'https://docs.volcengine.com/docs/ark/product-overview',
+    consoleUrl: 'https://console.volcengine.com/ark',
+    consoleLabel: '方舟控制台 · 模型',
+    notes: '方舟用 OpenAI 兼容的 /api/v3 端点。本条目走 GET /api/v3/models 探活；如该接口未开放会显示 HTTP 404，不影响网关转发。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /api/v3/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://ark.cn-beijing.volces.com/api/v3', placeholder: 'https://ark.cn-beijing.volces.com/api/v3' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const base = String(options.baseUrl || 'https://ark.cn-beijing.volces.com/api/v3').replace(/\/+$/, '');
+      const headers = { Authorization: 'Bearer ' + (cred.apiKey || '') };
+      return probeModelsList(base + '/models', headers, '方舟');
+    },
+  },
+
+  {
+    id: 'qianfan',
+    name: '百度千帆',
+    vendor: '百度智能云',
+    color: '#2932e1',
+    icon: 'QF',
+    kind: 'bearer',
+    modelsHint: 'ERNIE / 千帆托管模型（以 /v2/models 实测为准）',
+    docs: 'https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb',
+    consoleUrl: 'https://console.bce.baidu.com/qianfan/overview',
+    consoleLabel: '千帆控制台',
+    notes: '已按官方 API 参考核对：GET https://qianfan.baidubce.com/v2/models，Authorization: Bearer <API Key>（官方文档《获取模型列表》）。本条目只做探活；真实 Key 未验证。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v2/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://qianfan.baidubce.com/v2', placeholder: 'https://qianfan.baidubce.com/v2' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const base = String(options.baseUrl || 'https://qianfan.baidubce.com/v2').replace(/\/+$/, '');
+      const headers = { Authorization: 'Bearer ' + (cred.apiKey || '') };
+      return probeModelsList(base + '/models', headers, '千帆');
+    },
+  },
+
+  {
+    id: 'spark',
+    name: '讯飞星火',
+    vendor: '科大讯飞',
+    color: '#1c7afd',
+    icon: 'SP',
+    kind: 'bearer',
+    modelsHint: 'generalv3.5 等（实际模型名以控制台为准）',
+    docs: 'https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html',
+    consoleUrl: 'https://console.xfyun.cn/',
+    consoleLabel: '讯飞开放平台控制台',
+    notes: 'OpenAI 兼容：POST https://spark-api-open.xf-yun.com/v1/chat/completions，Authorization: Bearer <APIPassword>。本条目走 GET /v1/models 探活。',
+    freshness: [
+      { scope: '账号可用性 / 模型数', level: 'realtime', note: '实时，直连 /v1/models' },
+      { scope: '余额', level: 'unknown', note: '控制台查看' },
+    ],
+    fields: [
+      { key: 'apiKey', label: 'API Key（APIPassword）', type: 'password', required: true },
+      { key: 'baseUrl', label: 'API 地址', type: 'text', value: 'https://spark-api-open.xf-yun.com/v1', placeholder: 'https://spark-api-open.xf-yun.com/v1' },
+      { key: 'balancePath', label: '额度字段路径（可选）', type: 'text', placeholder: '留空则只显示在线状态与模型数' },
+    ],
+    resolve: async (cred, options = {}) => {
+      const opts = Object.assign({}, options);
+      if (!opts.baseUrl) opts.baseUrl = 'https://spark-api-open.xf-yun.com/v1';
+      return openAiCompatResolve(cred, opts, '星火');
     },
   },
 

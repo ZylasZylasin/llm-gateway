@@ -6,11 +6,11 @@
 
 不需要数据库，不需要 npm install，一个容器 + 一个数据目录就能跑。
 
-> 包内程序版本：**v22.0.1**，与 Windows 版同源同版本，
-> `app/` 26 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
+> 包内程序版本：**v22.1.0**，与 Windows 版同源同版本，
+> `app/` 31 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
 > 本版为缺陷修复（递增修订号）：新增网关侧国际版 WorkBuddy 签到补全
 > （app/lib/wb-intl-checkin.js、app/wb-router.js、app/proxy.js），仅影响 Windows 端
-> wb2api 账号池；第三方二进制未改动。完整说明见 `docs/RELEASE-NOTES-v22.0.1.md`。
+> wb2api 账号池；第三方二进制未改动。完整说明见 `docs/RELEASE-NOTES-v22.1.0.md`。
 > 详见 `docs/WB2API-PATCH.md`。
 
 ---
@@ -25,7 +25,7 @@ llm-gateway-docker/
 ├── gateway.env               全部环境变量，通常只需要改 TARGETS
 ├── DOCKER-README.md          完整说明（能力清单、配置表、FAQ）
 ├── DEPLOY.md               本文件
-├── app/                      程序本体（25 个文件）
+├── app/                      程序本体（31 个文件）
 │   ├── proxy.js              网关主程序
 │   ├── usage-router.js       用量面板后端
 │   ├── wb-router.js          WorkBuddy 账号池路由（容器内不可用，见第 6 节）

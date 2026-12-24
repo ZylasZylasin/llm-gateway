@@ -129,7 +129,7 @@ one-api、new-api 这类项目做得很好，覆盖面广、渠道多、有计�
 
 ### Windows
 
-1. 从 [Releases](../../releases) 下载 `llm-gateway-v22.0.1-windows-x64-portable.zip`，解压到固定目录（如 `D:\llm-gateway`）
+1. 从 [Releases](../../releases) 下载 `llm-gateway-v22.1.0-windows-x64-portable.zip`，解压到固定目录（如 `D:\llm-gateway`）
 2. 双击 `start-gateway.bat`
 3. 浏览器打开 `http://127.0.0.1:8999`
 

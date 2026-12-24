@@ -41,6 +41,10 @@ const asr = require('./lib/asr-dashscope');
 const net = require('./lib/net');
 // 上游错误体五花八门（MiniMax 用 base_resp.status_msg），统一抠出一句人话
 const { upstreamErrorText } = require('./lib/upstream-error');
+// 协议转译：Anthropic Messages / Google Gemini generateContent → OpenAI Chat Completions
+const protoAdapt = require('./lib/proto-adapt');
+const endpointCaps = require('./lib/endpoint-capabilities');
+const realtimeProxy = require('./lib/realtime-proxy');
 
 // 用量面板（合并自独立项目，挂载在 /usage）
 //
@@ -210,8 +214,43 @@ process.on('unhandledRejection', (err) => { logCrash('unhandledRejection', err);
 
 // 连接复用：避免每个请求都重新握手（Docker NAT 下握手开销更明显）
 // timeout 让池中空闲 socket 到点自动淘汰，减少「复用到半死连接 → 空等」的概率
+// 出站代理（p01–p05）：只有显式设置了 OUTBOUND_PROXY 才走代理；默认关闭 = 全部直连。
+const proxyAgentLib = require('./lib/proxy-agent');
+let outboundProxy = null;
+try { outboundProxy = proxyAgentLib.fromEnv(); } catch (e) { console.warn('[proxy] OUTBOUND_PROXY 无效：' + ((e && e.message) || e)); }
+if (outboundProxy) console.log('[proxy] 出站代理已启用：' + outboundProxy.http.__proxy + '（HTTP CONNECT / SOCKS5 隧道）');
+// 直连 Agent（「强制直连」与未启用代理时用）
 const httpAgent = new http.Agent({ keepAlive: true, maxSockets: 64, keepAliveMsecs: 15000, timeout: UPSTREAM_IDLE_MS });
 const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 32, keepAliveMsecs: 15000, timeout: UPSTREAM_IDLE_MS });
+
+// 每个上游用哪个 Agent（p04 默认策略 + p05 每上游覆盖）：
+//   up.proxy = 'direct'        → 强制直连
+//   up.proxy = 'custom'        → 用 up.proxyUrl 这条代理
+//   up.proxy = 'default'/未填   → 跟随默认策略：没设 OUTBOUND_PROXY → 直连；
+//                                 OUTBOUND_PROXY_SCOPE=all → 全部走 OUTBOUND_PROXY；
+//                                 否则（默认 auto）→ 海外预设走代理，国内预设 / 自定义 / 未知上游直连。
+const customProxyAgents = new Map();
+function agentsFor(up) {
+  const mode = String((up && up.proxy) || 'default').toLowerCase();
+  if (mode === 'direct') return { http: httpAgent, https: httpsAgent };
+  if (mode === 'custom') {
+    const url = String((up && up.proxyUrl) || '').trim();
+    if (url) {
+      let pa = customProxyAgents.get(url);
+      if (!pa) {
+        try { pa = proxyAgentLib.createProxyAgents(url); customProxyAgents.set(url, pa); } catch (e) {
+          console.warn('[proxy] 上游 ' + (up && up.name) + ' 的自定义代理无效：' + ((e && e.message) || e));
+          pa = null;
+        }
+      }
+      if (pa) return { http: pa.http, https: pa.https };
+    }
+    return { http: httpAgent, https: httpsAgent };   // 自定义代理没填或无效 → 直连（不静默借默认代理）
+  }
+  if (!outboundProxy) return { http: httpAgent, https: httpsAgent };
+  if (String(process.env.OUTBOUND_PROXY_SCOPE || '').toLowerCase() === 'all') return { http: outboundProxy.http, https: outboundProxy.https };
+  return proxyAgentLib.isOverseasUpstream(up) ? { http: outboundProxy.http, https: outboundProxy.https } : { http: httpAgent, https: httpsAgent };
+}
 
 /* ============================================================
  * 密钥与加密
@@ -219,38 +258,29 @@ const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 32, keepAliveM
 let SECRET = null;
 let secretState = 'none';   // none | ok | missing | bad
 
+// e04：凭据落盘加密统一走 lib/secret-box.js
+//   v1: = SECRET_FILE 派生的密钥（原格式，兼容老数据）
+//   v2: = 未配置 SECRET_FILE 时自动生成的本机密钥 data/.secret.key
+const secretBox = require('./lib/secret-box');
+
 function loadSecret() {
-  if (!SECRET_FILE) { secretState = 'none'; return; }
-  try {
-    const raw = fs.readFileSync(SECRET_FILE, 'utf8').trim();
-    if (!raw) { secretState = 'bad'; return; }
-    SECRET = crypto.scryptSync(raw, 'llm-gateway-key-v1', 32);
-    secretState = 'ok';
-  } catch (e) {
-    secretState = 'missing';
+  const st = secretBox.init({ dataDir: DATA_DIR, secretFile: SECRET_FILE });
+  SECRET = st.secret;
+  secretState = st.secretState;
+  if (secretState === 'none') {
+    // 没有 SECRET_FILE：用本机密钥（首次加密时生成 .secret.key）
+    secretState = secretBox.canEncrypt() ? 'local' : 'none';
   }
 }
 
 function encryptKey(plain) {
-  if (!SECRET || !plain) return '';
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', SECRET, iv);
-  const enc = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
-  return 'v1:' + iv.toString('base64') + ':' + c.getAuthTag().toString('base64') + ':' + enc.toString('base64');
+  if (!plain) return '';
+  return secretBox.encrypt(plain);
 }
 
 function decryptKey(blob) {
   if (!blob) return '';
-  if (!SECRET) return '';
-  try {
-    const parts = String(blob).split(':');
-    if (parts.length !== 4 || parts[0] !== 'v1') return '';
-    const d = crypto.createDecipheriv('aes-256-gcm', SECRET, Buffer.from(parts[1], 'base64'));
-    d.setAuthTag(Buffer.from(parts[2], 'base64'));
-    return Buffer.concat([d.update(Buffer.from(parts[3], 'base64')), d.final()]).toString('utf8');
-  } catch (e) {
-    return '';
-  }
+  return secretBox.decrypt(blob);
 }
 
 /* ============================================================
@@ -364,6 +394,9 @@ function loadUpstreams() {
         // 余额熔断后临时改投另一条上游；余额恢复后自动回切（每次请求实时判 gate）
         failover: normFailover(v.failover),
         limit: normLimit(v.limit, kind),
+        // 出站代理覆盖（p05）：'default' 跟随默认策略 / 'direct' 强制直连 / 'custom' 用 proxyUrl
+        proxy: (v.proxy === 'direct' || v.proxy === 'custom') ? v.proxy : 'default',
+        proxyUrl: typeof v.proxyUrl === 'string' ? v.proxyUrl : '',
         candidates: cands.filter(Boolean).map((u) => ({
           url: String(u).replace(/\/+$/, ''), alive: true, latency: null, fails: 0,
         })),
@@ -385,11 +418,14 @@ function saveUpstreams() {
     };
     if (u.tts) rec.tts = u.tts;
     if (u.failover && u.failover.to) rec.failover = u.failover;
+    if (u.proxy && u.proxy !== 'default') rec.proxy = u.proxy;
+    if (u.proxyUrl) rec.proxyUrl = u.proxyUrl;
     if (u.keyBroken && u.keyEnc) {
       rec.keyEnc = u.keyEnc;            // 解不开就原样留着，别弄丢
     } else if (u.key) {
-      if (SECRET) rec.keyEnc = encryptKey(u.key);
-      else rec.key = u.key;             // 未配置密钥文件时退化为明文
+      const enc = encryptKey(u.key);
+      if (enc) rec.keyEnc = enc;        // v1（SECRET_FILE）或 v2（本机密钥）
+      else rec.key = u.key;             // 两种密钥都不可用时才退化为明文
     }
     obj[u.name] = rec;
   });
@@ -411,11 +447,12 @@ function pickCandidate(u) {
   })[0];
 }
 
-function probeOne(cand) {
+function probeOne(cand, up) {
   let base;
   try { base = new URL('/health', cand.url); } catch (e) { cand.alive = false; return; }
   const lib = base.protocol === 'https:' ? https : http;
   const t0 = Date.now();
+  const ag = agentsFor(up);
   const req = lib.request({
     hostname: base.hostname,
     port: base.port || (base.protocol === 'https:' ? 443 : 80),
@@ -423,7 +460,7 @@ function probeOne(cand) {
     method: 'GET',
     timeout: 8000,
     rejectUnauthorized: false,
-    agent: base.protocol === 'https:' ? httpsAgent : httpAgent,
+    agent: base.protocol === 'https:' ? ag.https : ag.http,
     lookup: net.lookup,
   }, (res) => {
     res.resume();
@@ -439,7 +476,7 @@ function probeOne(cand) {
 }
 
 function probeAll() {
-  upstreams.forEach((u) => u.candidates.forEach(probeOne));
+  upstreams.forEach((u) => u.candidates.forEach((c) => probeOne(c, u)));
 }
 
 /* ============================================================
@@ -802,6 +839,15 @@ function handleMonitor(req, res, u) {
     };
   };
 
+  // p08/p09：出站代理状态（前端用来提示「海外上游但代理未开」）
+  if (p === '/__monitor/proxy') {
+    return sendJson(res, 200, {
+      enabled: !!outboundProxy,
+      scope: String(process.env.OUTBOUND_PROXY_SCOPE || 'auto').toLowerCase(),
+      proxy: outboundProxy ? outboundProxy.http.__proxy : '',
+    });
+  }
+
   if (p === '/__monitor/ping') {
     return sendJson(res, 200, {
       ok: true,
@@ -816,6 +862,8 @@ function handleMonitor(req, res, u) {
         kind: x.kind || 'local',
         limit: x.limit || defaultLimit(x.kind),
         failover: x.failover || null,
+        proxy: x.proxy || 'default',
+        proxyUrl: x.proxyUrl || '',
         active: pickCandidate(x).url,
         gate: gateOf(x.name),
         candidates: x.candidates.map((c) => ({ url: c.url, alive: c.alive, latency: c.latency })),
@@ -968,6 +1016,8 @@ function handleMonitor(req, res, u) {
           kind: x.kind || 'local',
           limit: x.limit || defaultLimit(x.kind),
           failover: x.failover || null,
+          proxy: x.proxy || 'default',
+          proxyUrl: x.proxyUrl || '',
           candidates: x.candidates.map((c) => ({ url: c.url, alive: c.alive, latency: c.latency })),
         })),
       });
@@ -996,6 +1046,8 @@ function handleMonitor(req, res, u) {
               keyEnc: prev ? prev.keyEnc : '',
               keyBroken: false,
               failover: normFailover(x.failover),
+              proxy: (x.proxy === 'direct' || x.proxy === 'custom') ? x.proxy : 'default',
+              proxyUrl: typeof x.proxyUrl === 'string' ? x.proxyUrl : '',
               candidates: (x.candidates || []).filter(Boolean).map((c) => ({
                 url: String(c.url || c).trim().replace(/\/+$/, ''), alive: true, latency: null, fails: 0,
               })),
@@ -1242,6 +1294,13 @@ function handleProxy(req, res, pathname, search) {
   const named = upstreams.find((x) => x.name === seg);
   const fwdPath0 = named ? ('/' + pathname.split('/').slice(2).join('/')) : pathname;
 
+  // m14：端点能力表 —— 网关不支持的端点本地直接报错（含支持列表），不静默转发给上游换 404。
+  //   只校验 /v1/... 与 /v1beta/...（此时已去掉 /<上游名> 前缀）；Realtime 走 WebSocket 升级，不经过这里。
+  if (/^\/(v1|v1beta)\//.test(fwdPath0)) {
+    const cap = endpointCaps.classify(req.method, fwdPath0);
+    if (!cap.supported) return sendJson(res, cap.status, endpointCaps.errorBody(cap));
+  }
+
   // 网页搜索 / 抓取：全站只有 DeepSeek 有这两个端点，用的是同一把 Key、同一份余额。
   // 客户端常常直接用 /v1/tools/search（不带 /deepseek 前缀），若不处理会落到
   // upstreams[0]（本地节点或别的厂商），白挨一个 404。这里按名称/地址把请求钉到 DeepSeek。
@@ -1254,6 +1313,14 @@ function handleProxy(req, res, pathname, search) {
 
   const up = named || toolUp || upstreams[0];
   if (!up) return sendJson(res, 502, { error: '未配置任何上游' });
+
+  // 协议转译入口（m05 / m07 / m08）：POST /v1/messages（Anthropic Messages）与
+  // /v1beta/models/{model}:generateContent（Gemini）先转成 OpenAI Chat Completions 再发上游。
+  // 路由与普通请求相同：/v1/... 走第一个上游，/<上游名>/v1/... 走指定上游。
+  if (req.method === 'POST') {
+    const protoHit = protoAdapt.detect(fwdPath0);
+    if (protoHit) return protoAdapt.handle(protoHit, req, res, { up: up, pickCandidate: pickCandidate });
+  }
 
   // 0) 余额熔断：快照有效期内拦截，过期不拦（避免陈旧数据误杀）
   //    配了熔断转移就先转给备用上游；备用也不可用时才回 402。
@@ -1575,13 +1642,14 @@ function beginProxy(req, res, up, named, pathname, search, queuedMs, opts) {
   active.set(track.id, track);
   pushLive();          // 让页面立刻出现「进行中」卡片，不等 200ms 周期
 
+  const agForUp = agentsFor(up);
   const options = {
     hostname: base.hostname,
     port: base.port || (isHttps ? 443 : 80),
     method: req.method,
     path: targetPath + search,
     headers,
-    agent: isHttps ? httpsAgent : httpAgent,
+    agent: isHttps ? agForUp.https : agForUp.http,
     rejectUnauthorized: false,
     // DNS 带 4s 超时 + 60s 缓存：宿主 DNS 挂掉时不再整段卡死
     lookup: net.lookup,
@@ -2210,6 +2278,11 @@ server.on('connection', (socket) => {
   try { socket.setNoDelay(true); } catch (e) { /* ignore */ }
 });
 
+// m12：Realtime 语音走 WebSocket 升级（ws:// 或 wss://.../v1/realtime），在 upgrade 事件里透传给上游。
+server.on('upgrade', (req, socket, head) => {
+  realtimeProxy.handleUpgrade(req, socket, head, { upstreams: upstreams, pickCandidate: pickCandidate });
+});
+
 // 清理异常挂在表里的僵尸计数（正常路径都会 finish）
 setInterval(() => {
   const now = Date.now();
@@ -2231,13 +2304,14 @@ function warmup() {
     if (u.key) headers.authorization = 'Bearer ' + u.key;
     const t = Date.now();
 
+    const agWarm = agentsFor(u);
     const req = lib.request({
       hostname: base.hostname,
       port: base.port || (isHttps ? 443 : 80),
       path: basePath + '/v1/models',
       method: 'GET',
       headers,
-      agent: isHttps ? httpsAgent : httpAgent,
+      agent: isHttps ? agWarm.https : agWarm.http,
       timeout: 25000,
       rejectUnauthorized: false,
       lookup: net.lookup,
@@ -2256,6 +2330,49 @@ function warmup() {
   });
 }
 
+/* ============================================================
+ * e05：单实例锁 —— 同一个 DATA_DIR 只允许一个网关实例
+ * 防止两个实例同时写 data/wb/config.json、data/usage/config.json 互相覆盖。
+ * 锁文件：<DATA_DIR>/.gateway.lock（内容 {pid, port}）；进程退出/被终止后由下次启动清理陈旧锁。
+ * ============================================================ */
+const LOCK_FILE = path.join(DATA_DIR, '.gateway.lock');
+function readLockPid() {
+  try { return Number(JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8')).pid) || null; } catch (e) { return null; }
+}
+function pidAlive(pid) {
+  if (!pid || pid === process.pid) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+function acquireDataDirLock() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) { /* 交给下面 open 报错 */ }
+  for (let i = 0; i < 2; i++) {
+    try {
+      const fd = fs.openSync(LOCK_FILE, 'wx');
+      fs.writeSync(fd, JSON.stringify({ pid: process.pid, port: PORT, startedAt: new Date().toISOString() }));
+      fs.closeSync(fd);
+      return true;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      const pid = readLockPid();
+      if (pidAlive(pid)) {
+        console.error('[lock] 另一个网关实例（PID ' + pid + '）正在使用同一数据目录：' + DATA_DIR);
+        console.error('[lock] 为避免互相覆盖 data/usage/config.json、data/wb/config.json，本实例退出；如需并行请给另一个实例设不同的 DATA_DIR。');
+        return false;
+      }
+      try { fs.rmSync(LOCK_FILE, { force: true }); } catch (_) { /* ignore */ }
+    }
+  }
+  return false;
+}
+function releaseDataDirLock() {
+  if (readLockPid() === process.pid) { try { fs.rmSync(LOCK_FILE, { force: true }); } catch (_) { /* ignore */ } }
+}
+process.on('exit', releaseDataDirLock);
+process.on('SIGINT', () => { releaseDataDirLock(); process.exit(0); });
+process.on('SIGTERM', () => { releaseDataDirLock(); process.exit(0); });
+
+if (!acquireDataDirLock()) process.exit(1);
+
 loadSecret();
 loadUpstreams();
 logBuffer = loadRecentLogs();
@@ -2265,12 +2382,16 @@ if (secretState === 'ok') {
   const broken = upstreams.filter((u) => u.keyBroken).length;
   console.log('[key] 已加载密钥文件，Key 以 AES-256-GCM 存储');
   if (broken) console.error('[key] 有 ' + broken + ' 个上游的 Key 无法解密，请检查密钥文件是否与配置匹配');
+} else if (secretState === 'local') {
+  const broken = upstreams.filter((u) => u.keyBroken).length;
+  console.log('[key] 未配置 SECRET_FILE，已使用本机密钥加密（data/.secret.key）');
+  if (broken) console.error('[key] 有 ' + broken + ' 个上游的 Key 无法解密（本机密钥与配置不匹配）');
 } else if (secretState === 'missing') {
   console.error('[key] 密钥文件不存在：' + SECRET_FILE + '，已保存的加密 Key 将不可用');
 } else if (secretState === 'bad') {
   console.error('[key] 密钥文件为空：' + SECRET_FILE);
 } else {
-  console.log('[key] 未配置 SECRET_FILE，Key 将以明文存储在 data/upstreams.json');
+  console.log('[key] 没有可用的加密密钥，Key 将以明文存储');
 }
 cleanupLogs();
 probeAll();

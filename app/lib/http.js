@@ -4,6 +4,7 @@ const http = require('http');
 const https = require('https');
 const zlib = require('zlib');
 const net = require('./net');
+const proxyAgent = require('./proxy-agent');
 
 /**
  * 极简 HTTP 客户端：只做本项目需要的事，不引入任何第三方依赖。
@@ -37,18 +38,22 @@ function request(targetUrl, opts = {}) {
     }
 
     const started = Date.now();
+    // 出站代理（p06）：配了 OUTBOUND_PROXY 时，这里的探测/余额查询等也走同一条隧道；默认直连。
+    const pa = proxyAgent.fromEnv();
+    const reqOpts = {
+      protocol: u.protocol,
+      hostname: u.hostname,
+      port: u.port || (u.protocol === 'https:' ? 443 : 80),
+      path: u.pathname + u.search,
+      method,
+      headers: finalHeaders,
+      timeout,
+      // DNS 带 4s 超时 + 60s 缓存；宿主 DNS 抽风时不会整段挂死
+      lookup: net.lookup,
+    };
+    if (pa) reqOpts.agent = u.protocol === 'https:' ? pa.https : pa.http;
     const req = mod.request(
-      {
-        protocol: u.protocol,
-        hostname: u.hostname,
-        port: u.port || (u.protocol === 'https:' ? 443 : 80),
-        path: u.pathname + u.search,
-        method,
-        headers: finalHeaders,
-        timeout,
-        // DNS 带 4s 超时 + 60s 缓存；宿主 DNS 抽风时不会整段挂死
-        lookup: net.lookup,
-      },
+      reqOpts,
       (res) => {
         const status = res.statusCode;
 

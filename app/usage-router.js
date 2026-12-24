@@ -337,6 +337,15 @@ const UPSTREAM_ALIASES = {
   baichuan: ['baichuan', 'bc'],
   minimax: ['minimax', 'minimaxi', 'mm', 'hailuo', 'abab', 'minimax-m3'],
   stepfun: ['stepfun', 'step'],
+  openai: ['openai', 'gpt', 'chatgpt'],
+  anthropic: ['anthropic', 'claude'],
+  gemini: ['gemini', 'google', 'googleai', 'aistudio'],
+  xai: ['xai', 'grok'],
+  mistral: ['mistral', 'mistralai'],
+  groq: ['groq'],
+  volcengine: ['volcengine', 'volc', 'ark', 'doubao', 'huoshan', 'fangzhou'],
+  qianfan: ['qianfan', 'baidu', 'ernie', 'wenxin'],
+  spark: ['spark', 'xfyun', 'xunfei', 'iflytek', 'xinghuo'],
 };
 
 /** 上游名 → 平台 id（key 就是 provider id） */
@@ -834,15 +843,25 @@ async function handleApi(req, res, urlObj, opts) {
       return send({ ok: true, accounts: store.getAccounts().map(store.maskAccount) });
     }
 
-    // 供安卓 App 同步账号配置（含密钥）。若设置了 syncToken，则必须携带一致的 ?token=
-    if (pathname === '/api/accounts/export' && method === 'GET') {
-      const s = store.getSettings();
-      const token = urlObj.searchParams.get('token') || '';
-      if (s.syncToken && token !== s.syncToken) {
-        return send({ ok: false, error: '同步令牌不正确' }, 401);
-      }
-      return send({ ok: true, accounts: store.getAccounts() });
-    }
+// 供安卓 App 同步账号配置（含密钥）。
+// e03：导出内容含上游 API Key 原文，必须始终鉴权 —— 未设置 syncToken 时直接拒绝，
+// 不再「留空就放行」；已设置时用常量时间比较（?token= 或 X-Sync-Token 头）。
+if (pathname === '/api/accounts/export' && method === 'GET') {
+  const s = store.getSettings();
+  const token = urlObj.searchParams.get('token') || String(req.headers['x-sync-token'] || '');
+  const expect = String(s.syncToken || '');
+  if (!expect) {
+    return send({ ok: false, error: '未设置同步令牌，已拒绝导出账号凭据；请先在设置中设置 syncToken 后携带 ?token= 重试' }, 403);
+  }
+  const crypto = require('crypto');
+  const a = Buffer.from(token, 'utf8');
+  const b = Buffer.from(expect, 'utf8');
+  const same = a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!same) {
+    return send({ ok: false, error: '同步令牌不正确' }, 401);
+  }
+  return send({ ok: true, accounts: store.getAccounts() });
+}
 
     if (pathname === '/api/accounts' && method === 'POST') {
       const body = await readBody(req);

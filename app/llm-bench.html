@@ -1110,6 +1110,12 @@ button:focus-visible,.tab:focus-visible,.btn:focus-visible,.mini-btn:focus-visib
 <body>
 <div class="wrap">
 
+  <!-- p09：海外上游 + 未开代理的顶部提示。点「我知道了」写 localStorage，不再提醒。 -->
+  <div id="proxyBanner" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid rgba(240,180,41,.45);background:rgba(240,180,41,.10);font-size:12px;line-height:1.6">
+    <span id="proxyBannerText"></span>
+    <button class="mini-btn" id="proxyAck" type="button">我知道了</button>
+  </div>
+
   <div class="hdr">
     <div class="brand">
       <div class="logo"></div>
@@ -1555,6 +1561,21 @@ local2,local,http://127.0.0.1:8001
 http://127.0.0.1:8001
 http://127.0.0.1:8002'></textarea>
       </div>
+      <div class="field-row">
+        <div class="field">
+          <label>出站代理（p05）</label>
+          <select id="upProxy">
+            <option value="default">跟随默认策略</option>
+            <option value="direct">强制直连</option>
+            <option value="custom">自定义代理</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>自定义代理地址（custom 时使用）</label>
+          <input id="upProxyUrl" type="text" placeholder="socks5://user:pass@127.0.0.1:1080" spellcheck="false">
+        </div>
+      </div>
+
       <div class="test-row">
         <button class="btn btn-ghost" id="bulkParse">解析预览</button>
         <button class="btn btn-ghost" id="bulkPreset">填入 8 个平台</button>
@@ -3064,7 +3085,7 @@ http://127.0.0.1:8002'></textarea>
         (total > upCount ? ' · 地址 ' + alive + '/' + total : ' · ' + alive + '/' + total) + '</span></span>' +
       '<span class="sb-item"><span class="sb-k">在途</span><span class="sb-v">' + S.inflight + '</span></span>' +
       '<span class="sb-item"><span class="sb-k">Key</span><span class="sb-v">' +
-        (S.secret === 'ok' ? '已加密' : '明文') + '</span></span>';
+        (S.secret === 'ok' ? '已加密' : (S.secret === 'local' ? '本机密钥加密' : '明文')) + '</span></span>';
   }
 
   /* 轻量刷新：poll 时只更新数字，不重复拉余额 */
@@ -3982,8 +4003,11 @@ http://127.0.0.1:8002'></textarea>
       limit: u.limit || null,
       gate: u.gate || null,
       failover: u.failover || null,
+      proxy: u.proxy || 'default',
+      proxyUrl: u.proxyUrl || '',
       candidates: (u.candidates || []).map((c) => ({ url: c.url, alive: c.alive, latency: c.latency })),
     }));
+    if (typeof updateProxyBanner === 'function') updateProxyBanner();
     if (!list.length) { $('monUpstreams').innerHTML = '<div class="empty">未配置上游，点右上角添加</div>'; return; }
 
     const stat = {};
@@ -4046,9 +4070,9 @@ http://127.0.0.1:8002'></textarea>
     const total = (typeof j.today === 'number') ? j.today : (j.count || 0);
     $('monHint').textContent = '今日 ' + total + ' 条' +
       ((j.count != null && j.count !== total) ? ' · 明细 ' + j.count : '') +
-      (j.secret === 'ok' ? ' · Key 已加密' : ' · Key 明文') +
+      (j.secret === 'ok' ? ' · Key 已加密' : (j.secret === 'local' ? ' · Key 已加密(本机密钥)' : ' · Key 明文')) +
       (j.queued ? ' · 排队 ' + j.queued : '');
-    $('monHint').style.color = j.secret === 'ok' ? '' : 'var(--yellow)';
+    $('monHint').style.color = (j.secret === 'ok' || j.secret === 'local') ? '' : 'var(--yellow)';
   }
 
   function renderSummary(j) {
@@ -4444,6 +4468,8 @@ http://127.0.0.1:8002'></textarea>
       kind: u.kind || 'local',
       limit: u.limit || undefined,
       failover: u.failover || null,
+      proxy: u.proxy || 'default',
+      proxyUrl: u.proxyUrl || '',
     }));
 
     rows.forEach((r) => {
@@ -4484,6 +4510,8 @@ http://127.0.0.1:8002'></textarea>
     $('upPreset').value = '';
     $('testResult').textContent = '';
     $('testResult').className = 'test-result';
+    if ($('upProxy')) $('upProxy').value = (u && u.proxy) || 'default';
+    if ($('upProxyUrl')) $('upProxyUrl').value = (u && u.proxyUrl) || '';
     setKind(u ? (u.kind || (u.key ? 'cloud' : 'local')) : 'local');
     // 熔断转移：目标只能是别的上游（不能指向自己）
     const others = ups.filter((x) => !u || x.name !== u.name);
@@ -4595,6 +4623,10 @@ http://127.0.0.1:8002'></textarea>
     const item = { name, candidates: urls.map((url) => ({ url })), kind: upKind, limit };
     if (key) item.key = key;
     if (foTo) item.failover = { enabled: foOn, to: foTo, model: foModel };
+    const upProxy = $('upProxy') ? $('upProxy').value : 'default';
+    const upProxyUrl = $('upProxyUrl') ? $('upProxyUrl').value.trim() : '';
+    item.proxy = upProxy;
+    if (upProxy === 'custom' && upProxyUrl) item.proxyUrl = upProxyUrl;
 
     const idx = list.findIndex((u) => u.name === editing);
     if (idx >= 0) {
@@ -4602,6 +4634,11 @@ http://127.0.0.1:8002'></textarea>
     } else {
       if (list.some((u) => u.name === name)) return alert('名称已存在');
       list.push(item);
+    }
+
+    // p08：新增/修改的上游像海外地址，但出站代理没开 → 先弹窗提醒（仍可确认保存）
+    if (!proxyState.enabled && upProxy !== 'custom' && looksOverseas(name, urls)) {
+      if (!confirm('「' + name + '」看起来是海外上游，但出站代理尚未开启（OUTBOUND_PROXY 为空）。\n保存后它会直连，国内网络可能连不上。\n仍然保存？')) return;
     }
 
     try {
@@ -4623,6 +4660,8 @@ http://127.0.0.1:8002'></textarea>
       kind: u.kind || 'local',
       limit: u.limit || undefined,
       failover: u.failover || null,
+      proxy: u.proxy || 'default',
+      proxyUrl: u.proxyUrl || '',
     }));
     try {
       await submitUps(list);
@@ -4771,6 +4810,35 @@ http://127.0.0.1:8002'></textarea>
   $('monUpstreams').addEventListener('click', (e) => {
     const b = e.target.closest('.up-edit');
     if (b) openUpModal(b.dataset.name);
+  });
+
+  /* ---- p08/p09：出站代理提示 ---- */
+  let proxyState = { enabled: false, scope: 'auto', proxy: '' };
+  const OVERSEAS_HINT_RE = /(openai|gpt|chatgpt|anthropic|claude|gemini|google|aistudio|xai|grok|mistral|groq|openrouter|novita)/i;
+  const OVERSEAS_HOST_RE = /(^|\.)(openai\.com|anthropic\.com|generativelanguage\.googleapis\.com|grok\.com|x\.ai|mistral\.ai|groq\.com|openrouter\.ai|novita\.ai)$/i;
+  function looksOverseas(name, urls) {
+    if (OVERSEAS_HINT_RE.test(String(name || '').replace(/[\s_-]/g, ''))) return true;
+    for (let i = 0; i < (urls || []).length; i++) {
+      try { if (OVERSEAS_HOST_RE.test(new URL(String(urls[i])).hostname)) return true; } catch (_) { /* ignore */ }
+    }
+    return false;
+  }
+  function updateProxyBanner() {
+    const el = $('proxyBanner');
+    if (!el) return;
+    let ack = false;
+    try { ack = localStorage.getItem('llm-gw-proxy-ack') === '1'; } catch (_) { /* ignore */ }
+    const os = (ups || []).filter((u) => looksOverseas(u.name, (u.candidates || []).map((c) => c.url)));
+    if (ack || proxyState.enabled || !os.length) { el.style.display = 'none'; return; }
+    $('proxyBannerText').textContent = '提示：检测到海外上游（' + os.map((u) => u.name).join(' / ') + '），但出站代理未开启；若直连不通，请在 gateway.env 设置 OUTBOUND_PROXY 后重启网关。';
+    el.style.display = 'flex';
+  }
+  try {
+    fetch('/__monitor/proxy', { cache: 'no-store' }).then((r) => r.json()).then((j) => { proxyState = j || proxyState; updateProxyBanner(); }).catch(() => { /* ignore */ });
+  } catch (_) { /* ignore */ }
+  $('proxyAck').addEventListener('click', () => {
+    try { localStorage.setItem('llm-gw-proxy-ack', '1'); } catch (_) { /* ignore */ }
+    updateProxyBanner();
   });
 
   /* ---- data ---- */

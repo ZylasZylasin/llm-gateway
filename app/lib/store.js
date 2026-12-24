@@ -9,6 +9,47 @@ const DATA_DIR = process.env.USAGE_DATA_DIR || path.join(__dirname, '..', 'data'
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
 
+// e04：账号密钥 / SMTP 授权码 / 同步令牌 在 config.json 里落盘加密
+//   配置了 SECRET_FILE → v1（与网关上游 Key 同一把密钥）；否则用本机密钥 v2（data/.secret.key）。
+//   内存里的 state 始终是明文；只有写盘那一刻加密。
+const secretBox = require('./secret-box');
+// 与网关（proxy.js）共用同一把本机密钥：在网关进程里 process.env.DATA_DIR 是根数据目录
+// （USAGE_DATA_DIR 是它下面的 usage 子目录）。单独运行 store 测试/脚本且没有 DATA_DIR 时回落到 USAGE_DATA_DIR。
+// 若不统一，proxy.js 后一次 init 会把单例状态切到根目录，与 store 早先的 init 不一致，重启后可能解不开已加密的字段。
+const SECRET_KEY_DIR = process.env.DATA_DIR || DATA_DIR;
+secretBox.init({ dataDir: SECRET_KEY_DIR, secretFile: process.env.SECRET_FILE || '' });
+
+function encryptField(v) {
+  if (typeof v !== 'string' || !v) return v;
+  if (secretBox.isEncrypted(v)) return v;
+  return secretBox.encrypt(v) || v;
+}
+
+function decryptField(v) {
+  if (typeof v !== 'string' || !v) return v;
+  if (!secretBox.isEncrypted(v)) return v;
+  return secretBox.decrypt(v);
+}
+
+/** 把内存状态转成「落盘形态」：敏感字段加密；不修改内存对象。 */
+function toDiskConfig(s) {
+  const out = {
+    settings: Object.assign({}, s.settings),
+    alert: Object.assign({}, s.alert),
+    alertStates: s.alertStates,
+    alertLog: s.alertLog.slice(-200),
+    accounts: (s.accounts || []).map((a) => {
+      if (!a.credential) return a;
+      const cred = {};
+      Object.keys(a.credential).forEach((k) => { cred[k] = encryptField(a.credential[k]); });
+      return Object.assign({}, a, { credential: cred });
+    }),
+  };
+  if (out.settings.syncToken) out.settings.syncToken = encryptField(out.settings.syncToken);
+  if (out.alert.smtpPass) out.alert.smtpPass = encryptField(String(out.alert.smtpPass));
+  return out;
+}
+
 const MAX_POINTS_PER_ACCOUNT = 20000;
 const KEEP_DAYS = 30;
 // 收件邮箱上限：只是防误配置导致的发信风暴，正常用量远达不到
@@ -99,6 +140,15 @@ function load() {
   if (state) return state;
   ensureDir();
   const cfg = readJson(CONFIG_FILE, null) || {};
+  // e04：把落盘的密文解回内存明文（老数据是明文则原样保留）
+  if (cfg.settings && typeof cfg.settings.syncToken === 'string' && cfg.settings.syncToken) cfg.settings.syncToken = decryptField(cfg.settings.syncToken);
+  if (cfg.alert && typeof cfg.alert.smtpPass === 'string' && cfg.alert.smtpPass) cfg.alert.smtpPass = decryptField(cfg.alert.smtpPass);
+  if (Array.isArray(cfg.accounts)) {
+    cfg.accounts.forEach((a) => {
+      if (!a || !a.credential) return;
+      Object.keys(a.credential).forEach((k) => { if (typeof a.credential[k] === 'string') a.credential[k] = decryptField(a.credential[k]); });
+    });
+  }
   state = {
     settings: Object.assign(
       {
@@ -158,13 +208,7 @@ function load() {
 
 function saveConfig() {
   const s = load();
-  writeJsonThrottled(CONFIG_FILE, {
-    settings: s.settings,
-    alert: s.alert,
-    accounts: s.accounts,
-    alertStates: s.alertStates,
-    alertLog: s.alertLog.slice(-200),
-  });
+  writeJsonThrottled(CONFIG_FILE, toDiskConfig(s));
 }
 
 function saveHistory() {

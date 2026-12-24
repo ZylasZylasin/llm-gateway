@@ -2,7 +2,7 @@
 # 多 Key 轮换、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
 #
 # 构建（在部署目录，与 app/ 同级）：
-#   docker build -t llm-gateway:v22.0.1 .
+#   docker build -t llm-gateway:v22.1.0 .
 #
 # 注意：本仓库零 npm 依赖，没有 package.json，因此不执行 npm install，
 # 也不 COPY package.json（原交接文档里的这一行会直接导致构建失败）。

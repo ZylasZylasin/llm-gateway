@@ -10,7 +10,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: llm-gateway:v22.0.1
+    image: llm-gateway:v22.1.0
     container_name: llm-gateway
 
     env_file:
