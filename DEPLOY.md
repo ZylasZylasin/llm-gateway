@@ -6,13 +6,11 @@
 
 不需要数据库，不需要 npm install，一个容器 + 一个数据目录就能跑。
 
-> 包内程序版本：**v22 (r18)**，与 Windows 版同源同版本，
-> `app/` 25 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
-> r18 相对 r17：修复告警刷屏（探测失败告警加 1 小时最小间隔，只在升级或恢复时发送）
-> 与退出丢状态（`store` 在 exit / SIGINT 前同步落盘），改动 `lib/alert.js`、`lib/store.js`。
-> 对外接口、启动脚本、第三方二进制均未改动。
-> r17 相对 r16：仅修正文档表述（版本归属、`app/` 文件计数口径），代码未改动。
-> r15 阶段的两项实质变化（启动脚本身份标识、`wb2api` 修复版）保持不变，
+> 包内程序版本：**v22.0.1**，与 Windows 版同源同版本，
+> `app/` 26 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
+> 本版为缺陷修复（递增修订号）：新增网关侧国际版 WorkBuddy 签到补全
+> （app/lib/wb-intl-checkin.js、app/wb-router.js、app/proxy.js），仅影响 Windows 端
+> wb2api 账号池；第三方二进制未改动。完整说明见 `docs/RELEASE-NOTES-v22.0.1.md`。
 > 详见 `docs/WB2API-PATCH.md`。
 
 ---

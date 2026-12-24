@@ -125,7 +125,7 @@ If your scenario is serving external users with accounts and billing, the one-ap
 
 ### Windows
 
-1. Download `llm-gateway-v22-r18-windows-x64-portable.zip` from [Releases](../../releases) and unzip it to a fixed directory (e.g. `D:\llm-gateway`)
+1. Download `llm-gateway-v22.0.1-windows-x64-portable.zip` from [Releases](../../releases) and unzip it to a fixed directory (e.g. `D:\llm-gateway`)
 2. Double-click `start-gateway.bat`
 3. Open `http://127.0.0.1:8999` in a browser
 

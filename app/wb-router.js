@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const panel = require('./lib/wb-panel');
+const intlCheckin = require('./lib/wb-intl-checkin');
 
 const PUBLIC_DIR = path.join(__dirname, 'wb');
 
@@ -89,6 +90,20 @@ async function handle(req, res, rest, search) {
     return json(res, 200, panel.status());
   }
 
+  // 国际版签到补全：wb2api 的 checkin_all / 自动签到只处理 CN 账号；
+  // 在原有触发成功后（onDone），由网关补调国际版单账号签到接口。
+  if (p === '/api/checkin_all' && req.method === 'POST') {
+    return panel.forward(req, res, '/panel/api/checkin_all' + (search || ''), {
+      timeoutMs: timeoutFor(p),
+      onDone: function () { intlCheckin.triggerManual(); },
+    });
+  }
+
+  // 日志接口：把网关补签的日志条目合并到 wb2api 的面板日志里。
+  if (p === '/api/logs' && req.method === 'GET') {
+    return forwardLogs(req, res, '/panel/api/logs' + (search || ''));
+  }
+
   if (p.startsWith('/api/')) {
     const target = '/panel/api/' + p.slice(5) + (search || '');
     const isConfig = p === '/api/config';
@@ -110,11 +125,50 @@ async function handle(req, res, rest, search) {
 function panelSite(req, res, pathname, search) {
   const target = (pathname === '/panel' ? '/panel/' : pathname) + (search || '');
   const isConfig = pathname === '/panel/api/config';
+  if (pathname === '/panel/api/logs' && req.method === 'GET') {
+    return forwardLogs(req, res, target);
+  }
+  let onDone;
+  if (isConfig && req.method === 'POST') onDone = () => panel.refreshKey();
+  else if (pathname === '/panel/api/checkin_all' && req.method === 'POST') onDone = () => intlCheckin.triggerManual();
   return panel.forward(req, res, target, {
     timeoutMs: timeoutFor(pathname),
     redact: isConfig ? redactConfig : undefined,
-    onDone: isConfig && req.method === 'POST' ? () => panel.refreshKey() : undefined,
+    onDone,
   });
+}
+
+/**
+ * 合并日志：wb2api 的日志缓冲 + 网关侧国际版补签日志，按时间升序返回。
+ * 失败时回落到原来的纯转发行为，不因补签日志影响面板原有功能。
+ */
+async function forwardLogs(req, res, target) {
+  let d;
+  try {
+    d = await panel.api(target, { timeoutMs: 20000 });
+  } catch (_) {
+    return panel.forward(req, res, target, { timeoutMs: 20000 });
+  }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.entries)) {
+    return panel.forward(req, res, target, { timeoutMs: 20000 });
+  }
+  try {
+    const entries = d.entries.concat(intlCheckin.logEntries());
+    entries.sort(function (a, b) {
+      const ta = Date.parse((a && a.ts) || '') || 0;
+      const tb = Date.parse((b && b.ts) || '') || 0;
+      return ta - tb;
+    });
+    const body = JSON.stringify({ entries });
+    res.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'content-length': Buffer.byteLength(body),
+      'cache-control': 'no-store',
+    });
+    res.end(body);
+  } catch (_) {
+    try { panel.forward(req, res, target, { timeoutMs: 20000 }); } catch (_) { /* ignore */ }
+  }
 }
 
 /** /workbuddy/* —— 映射到面板的 /v1/*，让 WorkBuddy 成为网关的一个模型通道 */

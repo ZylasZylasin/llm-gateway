@@ -2303,6 +2303,16 @@ server.listen(PORT, '0.0.0.0', () => {
       console.warn('[wb] 面板模块加载失败:', e.message);
     }
   }, 1200);
+
+  // 国际版（realm=global）签到补全：wb2api 自带的签到排程只处理 CN 账号。
+  // 这里启动网关侧检查器，只在 wb2api.exe 存在时生效；Docker 无 exe 时自动跳过。
+  setTimeout(() => {
+    try {
+      require('./lib/wb-intl-checkin').start();
+    } catch (e) {
+      console.warn('[wb-intl-checkin] 启动失败:', (e && e.message) || e);
+    }
+  }, 2500);
 });
 
 server.on('error', (e) => {

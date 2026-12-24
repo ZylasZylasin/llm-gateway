@@ -25,6 +25,15 @@ setlocal
 chcp 65001 >nul 2>&1
 title LLM Gateway
 cd /d "%~dp0"
+echo.
+echo   ================================================
+echo    LLM Gateway
+echo   ================================================
+echo    Author : Zylas
+echo    GitHub : https://github.com/ZylasZylasin
+echo    Website: https://www.zzoppi.top
+echo   ================================================
+echo.
 
 if not exist "%~dp0runtime\node.exe" goto nonode
 
