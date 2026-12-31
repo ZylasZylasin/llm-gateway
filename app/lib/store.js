@@ -478,11 +478,13 @@ function stats(accountId) {
 
   // 日均口径：充值会把一段消耗史切成两截。
   // 用「最后一次充值之后」的点算速率，预测才反映当前的实际花钱速度；
-  // 充值后样本不足 1 小时就退回全窗口（宁可保守，也不用几分钟的噪声外推）。
+  // 但刚充值后的一小段样本噪声极大（几毛钱波动就能把 dailyRate 翻倍，daysLeft 在预警线附近抖动，
+  // 导致提醒/恢复邮件来回发）。v22.1.1 起要求充值后至少 4 小时样本才用新窗口，否则退回全窗口。
+  const MIN_RATE_SPAN_MS = 4 * 3600 * 1000;
   let rateSince = null;
   if (lastCharge && weekPts.length >= 2) {
     const after = weekPts.filter((p) => p.t >= lastCharge.t);
-    if (after.length >= 2 && after[after.length - 1].t - after[0].t >= 3600000) {
+    if (after.length >= 2 && after[after.length - 1].t - after[0].t >= MIN_RATE_SPAN_MS) {
       const span2 = after[after.length - 1].t - after[0].t;
       const spent2 = sumDrops(after);
       if (spent2 > 0) {

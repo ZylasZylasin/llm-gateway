@@ -27,6 +27,7 @@
 
 const http = require('http');
 const https = require('https');
+const netSocket = require('net');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
@@ -128,7 +129,8 @@ const REQUIRED_FILES = [
   'llm-bench.html', 'proxy.js', 'usage-router.js',
   'lib/store.js', 'lib/providers.js', 'lib/alert.js', 'lib/mailer.js',
   'lib/http.js', 'lib/net.js', 'lib/upstream-error.js', 'lib/privacy.js',
-  'lib/tcloud.js', 'lib/asr-dashscope.js', 'lib/tts-dashscope.js',
+  'lib/tcloud.js', 'lib/asr-dashscope.js', 'lib/tts-dashscope.js', 'lib/settings-center.js',
+  'lib/proxy-agent.js', 'lib/clash.js',
   'usage/index.html', 'usage/app.js', 'usage/styles.css',
   'usage/manifest.webmanifest', 'usage/icon.svg',
 ];
@@ -166,6 +168,16 @@ const QUEUE_WAIT_MS = Math.max(0, parseInt(process.env.QUEUE_WAIT_MS || '8000', 
 const QUEUE_MAX = Math.max(1, parseInt(process.env.QUEUE_MAX || '8', 10));
 // 上游空闲超时：已建连后多久没有新数据算卡死（流式生成期间数据持续流动，不会触发）
 const UPSTREAM_IDLE_MS = Math.max(10000, parseInt(process.env.UPSTREAM_IDLE_MS || '120000', 10) || 0);
+
+// v22.2.0 设置中心：白名单读写 gateway.env；代理两项支持热生效，其余运行参数重启后生效。
+// 配置文件放在网关根目录（app 的上一级）；备份写到数据目录下的 settings-backups。
+const settingsCenter = require('./lib/settings-center').createSettingsCenter({
+  // Windows 包：gateway.env 在 app 的上一级；Docker compose 用 GATEWAY_ENV_FILE 指向挂载进容器的配置文件
+  envFile: process.env.GATEWAY_ENV_FILE || path.join(ROOT, '..', 'gateway.env'),
+  backupDir: path.join(DATA_DIR, 'settings-backups'),
+});
+const maskProxyUrl = require('./lib/settings-center').maskProxyUrl;
+const clash = require('./lib/clash').createClash({ dataDir: DATA_DIR });
 
 /* ============================================================
  * 进程级兜底：任何漏网异常都不允许带走整个网关
@@ -219,12 +231,18 @@ const proxyAgentLib = require('./lib/proxy-agent');
 let outboundProxy = null;
 try { outboundProxy = proxyAgentLib.fromEnv(); } catch (e) { console.warn('[proxy] OUTBOUND_PROXY 无效：' + ((e && e.message) || e)); }
 if (outboundProxy) console.log('[proxy] 出站代理已启用：' + outboundProxy.http.__proxy + '（HTTP CONNECT / SOCKS5 隧道）');
+// v22.2.0：设置中心保存代理后立即写 process.env；这里每次取当前值（fromEnv 按地址缓存并自动重建），
+// 所以不用重启就能让后续请求走上新代理 / 恢复直连。地址无效时按直连处理。
+function currentOutboundProxy() {
+  try { return proxyAgentLib.fromEnv(); } catch (e) { return null; }
+}
 // 直连 Agent（「强制直连」与未启用代理时用）
 const httpAgent = new http.Agent({ keepAlive: true, maxSockets: 64, keepAliveMsecs: 15000, timeout: UPSTREAM_IDLE_MS });
 const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 32, keepAliveMsecs: 15000, timeout: UPSTREAM_IDLE_MS });
 
 // 每个上游用哪个 Agent（p04 默认策略 + p05 每上游覆盖）：
 //   up.proxy = 'direct'        → 强制直连
+//   up.proxy = 'global'        → 强制走全局 OUTBOUND_PROXY（v22.3.0；没配全局代理时直连）
 //   up.proxy = 'custom'        → 用 up.proxyUrl 这条代理
 //   up.proxy = 'default'/未填   → 跟随默认策略：没设 OUTBOUND_PROXY → 直连；
 //                                 OUTBOUND_PROXY_SCOPE=all → 全部走 OUTBOUND_PROXY；
@@ -233,6 +251,10 @@ const customProxyAgents = new Map();
 function agentsFor(up) {
   const mode = String((up && up.proxy) || 'default').toLowerCase();
   if (mode === 'direct') return { http: httpAgent, https: httpsAgent };
+  if (mode === 'global') {
+    const opGlobal = currentOutboundProxy();
+    return opGlobal ? { http: opGlobal.http, https: opGlobal.https } : { http: httpAgent, https: httpsAgent };
+  }
   if (mode === 'custom') {
     const url = String((up && up.proxyUrl) || '').trim();
     if (url) {
@@ -247,9 +269,10 @@ function agentsFor(up) {
     }
     return { http: httpAgent, https: httpsAgent };   // 自定义代理没填或无效 → 直连（不静默借默认代理）
   }
-  if (!outboundProxy) return { http: httpAgent, https: httpsAgent };
-  if (String(process.env.OUTBOUND_PROXY_SCOPE || '').toLowerCase() === 'all') return { http: outboundProxy.http, https: outboundProxy.https };
-  return proxyAgentLib.isOverseasUpstream(up) ? { http: outboundProxy.http, https: outboundProxy.https } : { http: httpAgent, https: httpsAgent };
+  const op = currentOutboundProxy();
+  if (!op) return { http: httpAgent, https: httpsAgent };
+  if (String(process.env.OUTBOUND_PROXY_SCOPE || 'auto').toLowerCase() === 'all') return { http: op.http, https: op.https };
+  return proxyAgentLib.isOverseasUpstream(up) ? { http: op.http, https: op.https } : { http: httpAgent, https: httpsAgent };
 }
 
 /* ============================================================
@@ -394,8 +417,9 @@ function loadUpstreams() {
         // 余额熔断后临时改投另一条上游；余额恢复后自动回切（每次请求实时判 gate）
         failover: normFailover(v.failover),
         limit: normLimit(v.limit, kind),
-        // 出站代理覆盖（p05）：'default' 跟随默认策略 / 'direct' 强制直连 / 'custom' 用 proxyUrl
-        proxy: (v.proxy === 'direct' || v.proxy === 'custom') ? v.proxy : 'default',
+        // 出站代理覆盖（p05 / v22.3.0）：default 跟随默认策略 / direct 强制直连 / global 强制走全局代理 / custom 用 proxyUrl
+        // 注意：读取磁盘时也必须认识 global，否则重启后「强制走全局代理」会悄悄退回 default。
+        proxy: (v.proxy === 'direct' || v.proxy === 'custom' || v.proxy === 'global') ? v.proxy : 'default',
         proxyUrl: typeof v.proxyUrl === 'string' ? v.proxyUrl : '',
         candidates: cands.filter(Boolean).map((u) => ({
           url: String(u).replace(/\/+$/, ''), alive: true, latency: null, fails: 0,
@@ -841,11 +865,154 @@ function handleMonitor(req, res, u) {
 
   // p08/p09：出站代理状态（前端用来提示「海外上游但代理未开」）
   if (p === '/__monitor/proxy') {
+    const rt = settingsCenter.runtimeProxy();
     return sendJson(res, 200, {
-      enabled: !!outboundProxy,
+      enabled: !!rt.enabled,
       scope: String(process.env.OUTBOUND_PROXY_SCOPE || 'auto').toLowerCase(),
-      proxy: outboundProxy ? outboundProxy.http.__proxy : '',
+      // 兼容旧字段：proxy 仍是 host:port（日志安全）；display 是保留路径/查询结构的全掩码显示。
+      proxy: rt.display || '',
+      display: rt.displayFull || rt.display || '',
+      invalid: !!rt.invalid,
+      configured: !!rt.configured,
     });
+  }
+
+  // v22.3.0：真实拨测出站代理（HTTP / HTTPS / SOCKS5 隧道握手），不再只看 URL 能否解析。
+  // 测试输入可以是尚未保存的地址；body 为空则测试当前已生效的 OUTBOUND_PROXY。
+  // 返回/日志都不含原始地址、账号、密码或 token。
+  if (p === '/__monitor/proxy/test' && req.method === 'POST') {
+    collectBody(req, 64 * 1024).then((buf) => {
+      let body = {};
+      try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (_) { return sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' }); }
+      const input = String((body && body.proxyUrl) || '').trim();
+      if (input.indexOf('***') >= 0) return sendJson(res, 400, { ok: false, error: '测试需要填写完整地址（页面上的 *** 是掩码，不能直接提交）' });
+      const raw = input || String(process.env.OUTBOUND_PROXY || '').trim();
+      if (!raw) return sendJson(res, 400, { ok: false, error: '尚未填写或保存代理地址' });
+      try {
+        proxyAgentLib.parseProxyUrl(raw);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: String((e && e.message) || '代理地址不合法') });
+      }
+      const display = maskProxyUrl(raw).display;
+      proxyAgentLib.testProxyConnection(raw, { timeoutMs: 5000 }).then((r) => {
+        sendJson(res, 200, Object.assign({ display: display }, r));
+      }).catch((e) => sendJson(res, 200, { ok: false, display: display, error: String((e && e.message) || '测试失败') }));
+    }).catch(() => sendJson(res, 400, { ok: false, error: '读取请求体失败' }));
+    return;
+  }
+
+  // v22.3.0：独立出口中继（scripts/outbound-relay.js）只读状态，供设置中心说明与引导。
+  if (p === '/__monitor/relay') {
+    const relayHost = String(process.env.OUTBOUND_RELAY_HOST || '127.0.0.1').trim();
+    const relayPort = parseInt(process.env.OUTBOUND_RELAY_PORT || '19080', 10) || 19080;
+    let pointsHere = false;
+    try {
+      const eu = new URL(String(process.env.OUTBOUND_PROXY || '').trim());
+      pointsHere = (eu.hostname === relayHost || eu.hostname === 'localhost' || relayHost === '0.0.0.0') && Number(eu.port || (eu.protocol === 'https:' ? 443 : 80)) === relayPort;
+    } catch (_) { /* ignore */ }
+    const started = Date.now();
+    const done = (running, detail) => sendJson(res, 200, {
+      ok: true, running: running, host: relayHost, port: relayPort,
+      address: 'http://' + relayHost + ':' + relayPort,
+      usedByGlobalProxy: pointsHere, ms: Date.now() - started,
+      note: detail || '',
+    });
+    let settled = false;
+    const finish = (running, detail) => { if (settled) return; settled = true; done(running, detail); };
+    const sock = netSocket.connect({ host: relayHost, port: relayPort });
+    sock.setTimeout(900, () => { try { sock.destroy(); } catch (_) { /* ignore */ } finish(false, '连接超时'); });
+    sock.once('connect', () => { try { sock.destroy(); } catch (_) { /* ignore */ } finish(true, ''); });
+    sock.once('error', (e) => finish(false, (e && e.code) || '未启动'));
+    return;
+  }
+
+  // v22.3.0：Clash Verge / Clash Meta（Mihomo）控制器集成：配置、列组/节点、选线路、锁定、立即核对。
+  if (p === '/__monitor/clash/config') {
+    if (req.method === 'GET') {
+      try { return sendJson(res, 200, clash.publicConfig()); }
+      catch (e) { return sendJson(res, 500, { ok: false, error: '读取 Clash 配置失败：' + ((e && e.message) || e) }); }
+    }
+    if (req.method === 'POST') {
+      collectBody(req, 64 * 1024).then((buf) => {
+        let body;
+        try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (_) { return sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' }); }
+        try {
+          const r = clash.updateConfig(body);
+          return sendJson(res, r.ok ? 200 : (r.status || 400), r);
+        } catch (e) {
+          return sendJson(res, 500, { ok: false, error: '保存 Clash 配置失败：' + ((e && e.message) || e) });
+        }
+      }).catch(() => sendJson(res, 400, { ok: false, error: '读取请求体失败' }));
+      return;
+    }
+    return sendJson(res, 405, { ok: false, error: '只支持 GET / POST' });
+  }
+  if (p === '/__monitor/clash/proxies' && req.method === 'GET') {
+    return clash.fetchProxies().then((r) => sendJson(res, r.ok ? 200 : 502, r));
+  }
+  if (p === '/__monitor/clash/select' && req.method === 'POST') {
+    collectBody(req, 64 * 1024).then((buf) => {
+      let body;
+      try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (_) { return sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' }); }
+      return clash.selectNode(body.group, body.name).then((r) => sendJson(res, r.ok ? 200 : (r.status || 400), r));
+    }).catch(() => sendJson(res, 400, { ok: false, error: '读取请求体失败' }));
+    return;
+  }
+  if (p === '/__monitor/clash/lock' && req.method === 'POST') {
+    collectBody(req, 64 * 1024).then((buf) => {
+      let body;
+      try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (_) { return sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' }); }
+      return clash.setLock(body.group, body.enabled !== false, body.name).then((r) => sendJson(res, r.ok ? 200 : (r.status || 400), r));
+    }).catch(() => sendJson(res, 400, { ok: false, error: '读取请求体失败' }));
+    return;
+  }
+  if (p === '/__monitor/clash/check' && req.method === 'POST') {
+    return clash.checkLocks().then((r) => sendJson(res, 200, r));
+  }
+
+  // v22.2.0 设置中心：统一读写 gateway.env 的白名单设置（代理两项热生效，其余需重启）
+  if (p === '/__monitor/settings') {
+    if (req.method === 'GET') {
+      try {
+        const st = settingsCenter.read();
+        st.proxyRuntime = settingsCenter.runtimeProxy();
+        return sendJson(res, 200, st);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '读取设置失败：' + ((e && e.message) || e) });
+      }
+    }
+    if (req.method === 'POST') {
+      collectBody(req, 64 * 1024).then((buf) => {
+        let body;
+        try {
+          body = JSON.parse(buf.toString('utf8') || '{}');
+        } catch (e) {
+          return sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' });
+        }
+        let r;
+        try {
+          r = settingsCenter.save(body && body.values);
+        } catch (e) {
+          console.error('[settings] 写入 gateway.env 失败：' + ((e && e.message) || e));
+          return sendJson(res, 500, { ok: false, error: '写入 gateway.env 失败：' + ((e && e.message) || e) });
+        }
+        if (!r.ok) return sendJson(res, r.status || 400, { ok: false, error: r.error, errors: r.errors || [] });
+        r.proxyRuntime = settingsCenter.runtimeProxy();
+        if (r.hotApplied && r.hotApplied.length) {
+          const pa = r.proxyRuntime;
+          if (pa.invalid) console.warn('[settings] 出站代理已更新但地址无效，当前按直连处理');
+          else if (pa.enabled) console.log('[settings] 出站代理已热更新：' + pa.display + '（策略 ' + String(process.env.OUTBOUND_PROXY_SCOPE || 'auto').toLowerCase() + '）');
+          else console.log('[settings] 出站代理已关闭，恢复直连');
+        }
+        if (r.changed && r.changed.length) {
+          console.log('[settings] 已保存到 gateway.env：' + r.changed.join(', ')
+            + (r.needsRestart ? '（部分设置需重启后生效）' : '（即时生效）'));
+        }
+        return sendJson(res, 200, r);
+      }).catch(() => sendJson(res, 400, { ok: false, error: '读取请求体失败' }));
+      return;
+    }
+    return sendJson(res, 405, { ok: false, error: '只支持 GET / POST' });
   }
 
   if (p === '/__monitor/ping') {
@@ -1046,7 +1213,8 @@ function handleMonitor(req, res, u) {
               keyEnc: prev ? prev.keyEnc : '',
               keyBroken: false,
               failover: normFailover(x.failover),
-              proxy: (x.proxy === 'direct' || x.proxy === 'custom') ? x.proxy : 'default',
+              // v22.3.0：新增 global（强制走全局代理）；旧值 default / direct / custom 行为不变。
+              proxy: (x.proxy === 'direct' || x.proxy === 'custom' || x.proxy === 'global') ? x.proxy : 'default',
               proxyUrl: typeof x.proxyUrl === 'string' ? x.proxyUrl : '',
               candidates: (x.candidates || []).filter(Boolean).map((c) => ({
                 url: String(c.url || c).trim().replace(/\/+$/, ''), alive: true, latency: null, fails: 0,
@@ -2377,6 +2545,8 @@ loadSecret();
 loadUpstreams();
 logBuffer = loadRecentLogs();
 initDayCount();
+// v22.3.0：Clash 线路锁定守护（只有存在锁定组且配置了控制器时才真正发请求；默认每 15 秒核对一次）。
+clash.startLockKeeper(15000);
 
 if (secretState === 'ok') {
   const broken = upstreams.filter((u) => u.keyBroken).length;

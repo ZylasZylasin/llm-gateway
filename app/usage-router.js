@@ -774,13 +774,17 @@ async function handleApi(req, res, urlObj, opts) {
 
     if (pathname === '/api/bootstrap' && method === 'GET') {
       const settings = store.getSettings();
+      // v22.3.0：同步令牌只写不读。旧实现在 bootstrap 里把 syncToken 明文回给浏览器，现统一掩码。
+      const settingsOut = Object.assign({}, settings);
+      settingsOut.syncTokenSet = !!settingsOut.syncToken;
+      if (settingsOut.syncToken) settingsOut.syncToken = '******';
       const alertCfg = Object.assign({}, store.getAlertConfig());
       if (alertCfg.smtpPass) alertCfg.smtpPass = '******';
       return send({
         ok: true,
         providers: providers.listMeta(),
         accounts: store.getAccounts().map(store.maskAccount),
-        settings,
+        settings: settingsOut,
         alert: alertCfg,
         snapshots: lastSnapshots,
         gateDiag,
@@ -951,15 +955,28 @@ if (pathname === '/api/accounts/export' && method === 'GET') {
 
     if (pathname === '/api/settings' && method === 'POST') {
       const body = await readBody(req);
-      const settings = store.updateSettings({
+      const patch = {
         autoRefresh: body.autoRefresh,
         refreshIntervalSec: body.refreshIntervalSec,
         compactMode: body.compactMode,
         openBrowser: body.openBrowser,
-        syncToken: body.syncToken,
-      });
-      broadcast({ type: 'settings', settings });
-      return send({ ok: true, settings });
+      };
+      // syncToken 语义：非空字符串＝设置新令牌；******＝保持不变；clearSyncToken:true＝清空；
+      // 留空且未要求清空＝保持不变（避免误清导致导出失效）。只写不读，响应里永远只有掩码。
+      if (typeof body.syncToken === 'string') {
+        const t = body.syncToken.trim();
+        if (t && t !== '******') {
+          if (t.length > 256 || /[\r\n\0]/.test(t)) return send({ ok: false, error: '同步令牌不合法（最长 256 字符，不能含换行或控制字符）' }, 400);
+          patch.syncToken = t;
+        }
+      }
+      if (body.clearSyncToken === true) patch.syncToken = '';
+      const settings = store.updateSettings(patch);
+      const settingsOut = Object.assign({}, settings);
+      settingsOut.syncTokenSet = !!settingsOut.syncToken;
+      if (settingsOut.syncToken) settingsOut.syncToken = '******';
+      broadcast({ type: 'settings', settings: settingsOut });
+      return send({ ok: true, settings: settingsOut });
     }
 
     if (pathname === '/api/alert' && method === 'POST') {

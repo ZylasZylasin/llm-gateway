@@ -35,6 +35,18 @@ function fmtAmount(v, unit) {
   return s + Number(v).toFixed(2);
 }
 
+/**
+ * 金额格式化（v22.1.1）：未知 → —；极小但非零的金额不再被四舍五入成 0.00。
+ * 用于日报与告警里的金额显示。
+ */
+function fmtMoney(v, unit) {
+  if (v == null || v === '' || typeof v === 'boolean' || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  const sym = unitSymbol(unit);
+  if (sym && n !== 0 && Math.abs(n) < 0.01) return (n < 0 ? '-' : '') + '< ' + sym + '0.01';
+  return fmtAmount(n, unit);
+}
+
 function fmtNum(v) {
   return v == null || !Number.isFinite(v) ? '—' : Number(v).toLocaleString('zh-CN');
 }
@@ -55,73 +67,116 @@ function escapeHtml(s) {
 /**
  * 计算每个账号当前的告警等级：
  *   0 正常 / 1 提醒 / 2 告急
- * 只在「等级抬升」「补发间隔到了」或「恢复正常」这三种情况下产生事件。
+ * 只在「等级抬升」「补发间隔到了」或「稳定恢复正常」这三种情况下产生事件。
+ *
+ * v22.1.1 去抖（修复提醒/已恢复邮件来回刷）：
+ *   - 预计用完天数（ETA）采用双阈值：daysLeft ≤ etaDays×0.8 才进入提醒，> etaDays×1.2 才认为条件解除；
+ *   - 真实余额告警恢复时要求余额高于阈值 10%（防止在阈值线上抖动）；
+ *   - 任何「已恢复」都要条件持续正常满 recoverDwellMin（默认 30 分钟）才确认并发邮件；
+ *     冷静期内条件再次变坏则静默回到提醒态，不重复发提醒也不发恢复。
  */
+const ETA_ENTER_RATIO = 0.8;
+const ETA_RECOVER_RATIO = 1.2;
+const BALANCE_RECOVER_BUFFER = 0.1;
+const RECOVER_DWELL_MS_DEFAULT = 30 * 60 * 1000;
+
 function evaluate(entries) {
   const cfg = store.getAlertConfig();
   const out = [];
   const now = Date.now();
   const remindMs = Math.max(1, Number(cfg.remindIntervalMin) || 180) * 60000;
   const ratio = Number(cfg.criticalRatio) || 0.2;
-  // 按当前消耗速度预测见底：余额还没低到阈值，但按这个速度 3 天内就烧完，
-  // 也算「提醒」。桌面端原来有这一条，搬进网关。
   const etaDays = Number(cfg.etaDays) > 0 ? Number(cfg.etaDays) : 3;
+  const recoverDwellMs = Number.isFinite(Number(cfg.recoverDwellMin))
+    ? Math.max(0, Number(cfg.recoverDwellMin) * 60000)
+    : RECOVER_DWELL_MS_DEFAULT;
 
   for (const entry of entries) {
-    const state = store.getAlertState(entry.accountId);
+    const state = store.getAlertState(entry.accountId) || {};
     const threshold = Number(entry.warnThreshold != null ? entry.warnThreshold : cfg.globalThreshold);
     const critical = threshold * ratio;
+    const prev = Number(state.level) || 0;
+    const prevEta = !!state.etaActive;
+    const d = Number(entry.daysLeft);
+    const hasD = Number.isFinite(d) && d > 0;
 
+    // 1) 真实余额阈值：进入用原阈值；恢复时要求明显高于阈值（+10%），避免在阈值线上抖动
     let level = 0;
     if (entry.ok && entry.remaining != null && Number.isFinite(entry.remaining) && Number.isFinite(threshold)) {
       if (String(entry.unit).toUpperCase() !== 'PERCENT') {
         if (entry.remaining <= Math.max(critical, 0)) level = 2;
         else if (entry.remaining <= threshold) level = 1;
+        else if (prev > 0 && !prevEta && entry.remaining <= threshold * (1 + BALANCE_RECOVER_BUFFER)) level = 1;
       }
     }
 
+    // 2) 预计可用天数（ETA）：双阈值迟滞 + 退出后冷静确认
     let etaHit = false;
-    if (level === 0 && Number.isFinite(Number(entry.daysLeft)) && Number(entry.daysLeft) > 0 && Number(entry.daysLeft) <= etaDays) {
-      level = 1;
-      etaHit = true;
+    if (level === 0) {
+      if (prevEta) etaHit = !(hasD && d > etaDays * ETA_RECOVER_RATIO);
+      else etaHit = hasD && d <= etaDays * ETA_ENTER_RATIO;
+      if (etaHit) level = 1;
     }
-
-    const prev = state.level || 0;
-    let eventType = null;
+    const etaActiveNext = etaHit || (prevEta && level === 0);
 
     // 该账号已被余额熔断：熔断邮件会单独发一封信息更全的（余额 / 阈值 / 切换建议），
     // 这里只把等级静默同步掉，不再重复发「余额偏低 / 余额告急」。
     // 同步而不是留着原值，是为了解除熔断时不会又补发一封普通「已恢复」。
     if (entry.blocked) {
-      if (level !== prev) store.setAlertState(entry.accountId, { level, lastLevel: prev });
+      if (level !== prev || !!state.etaActive !== etaActiveNext) {
+        store.setAlertState(entry.accountId, { level, lastLevel: prev, etaActive: etaActiveNext, normalSince: 0 });
+      }
       continue;
     }
 
     // 刚解除熔断的那一轮，普通恢复邮件让位给「熔断解除」那一封
     const justUnblocked = !!(state.unblockedAt && now - state.unblockedAt < 10 * 60000);
+    const wantRecover = level === 0 && prev > 0 && !!cfg.notifyOnRecover && !justUnblocked;
 
+    let normalSince = Number(state.normalSince) || 0;
+    if (level > 0) normalSince = 0;
+    if (wantRecover && recoverDwellMs > 0) {
+      if (!normalSince) normalSince = now;
+      if (now - normalSince < recoverDwellMs) {
+        // 还没稳定：保持 alertState.level 为 prev（避免下一轮被当成新的升级），只记录冷静起点
+        store.setAlertState(entry.accountId, { normalSince, etaActive: prevEta });
+        continue;
+      }
+    }
+
+    let eventType = null;
     if (level > prev) {
       eventType = level === 2 ? 'critical' : 'warn';
     } else if (level > 0 && level === prev && now - (state.lastSentAt || 0) >= remindMs) {
-      eventType = level === 2 ? 'critical' : 'warn';
-      eventType = 'remind:' + eventType;
-    } else if (level === 0 && prev > 0 && cfg.notifyOnRecover && !justUnblocked) {
+      eventType = 'remind:' + (level === 2 ? 'critical' : 'warn');
+    } else if (wantRecover) {
       eventType = 'recover';
     }
 
     if (eventType) {
+      const isRecover = eventType === 'recover';
+      const etaNote = etaHit
+        ? `按充值后消耗速度估算，约 ${d.toFixed(1)} 天见底（预警线 ${etaDays} 天；进入线 ${(etaDays * ETA_ENTER_RATIO).toFixed(1)} 天）`
+        : (isRecover && prevEta ? `预计可用天数已回到预警线以上（余额 ${fmtAmount(entry.remaining, entry.unit)}，不再按消耗速度预警）` : '');
       out.push(Object.assign({}, entry, {
         level,
         prevLevel: prev,
         type: eventType.replace('remind:', ''),
         remind: eventType.startsWith('remind:'),
+        etaHit,
         threshold,
-        // 因「按速度快见底」触发的提醒，邮件里要说清原因，不写成「余额偏低」。
-        note: etaHit ? `按近 7 日均耗，约 ${Number(entry.daysLeft).toFixed(1)} 天见底（预警线 ${etaDays} 天）` : '',
+        note: etaNote,
+        recoverReason: isRecover ? (prevEta ? 'eta' : 'balance') : undefined,
       }));
-      store.setAlertState(entry.accountId, { level, lastLevel: prev, lastSentAt: now });
-    } else if (level !== prev) {
-      store.setAlertState(entry.accountId, { level, lastLevel: prev });
+      store.setAlertState(entry.accountId, {
+        level, lastLevel: prev, lastSentAt: now,
+        etaActive: isRecover ? false : etaActiveNext,
+        normalSince: isRecover ? 0 : normalSince,
+      });
+    } else {
+      store.setAlertState(entry.accountId, {
+        level, lastLevel: prev, etaActive: etaActiveNext, normalSince,
+      });
     }
   }
   return out;
@@ -139,10 +194,16 @@ function buildSubject(events) {
     return '[告急] ' + criticals.map((e) => e.name + ' 仅剩 ' + fmtAmount(e.remaining, e.unit)).join('；');
   }
   if (warns.length) {
-    return '[提醒] ' + warns.map((e) => e.name + ' 剩余 ' + fmtAmount(e.remaining, e.unit)).join('；');
+    return '[提醒] ' + warns.map((e) => {
+      if (e.etaHit) return e.name + ' 预计约 ' + Number(e.daysLeft).toFixed(1) + ' 天用完（余额 ' + fmtAmount(e.remaining, e.unit) + '）';
+      return e.name + ' 剩余 ' + fmtAmount(e.remaining, e.unit);
+    }).join('；');
   }
   if (recovers.length) {
-    return '[已恢复] ' + recovers.map((e) => e.name + ' 回到 ' + fmtAmount(e.remaining, e.unit)).join('；');
+    return '[已恢复] ' + recovers.map((e) => {
+      if (e.recoverReason === 'eta') return e.name + ' 预计可用天数回到预警线以上（余额 ' + fmtAmount(e.remaining, e.unit) + '）';
+      return e.name + ' 余额回到预警线以上（当前 ' + fmtAmount(e.remaining, e.unit) + '）';
+    }).join('；');
   }
   return '[AI 用量监控] 状态更新';
 }
@@ -237,6 +298,7 @@ async function dispatch(events, ctx) {
       accounts: events.map((e) => e.name),
       recipients: recipients.length,
       subject,
+      note: events.map((e) => e.note).filter(Boolean).join('；'),
     });
     return { sent: true, recipients: recipients.length, subject };
   } catch (e) {
@@ -322,6 +384,10 @@ async function notifyAnomalies(snapshots, ctx) {
   //   4) 全部恢复必发，不受最小间隔限制。
   const PROBE_MIN_GAP_MS = 60 * 60 * 1000;
   const PROBE_REMIND_MS = 6 * 3600 * 1000;
+  // v22.1.1：查询失败 / 恢复也做连续确认（刷新约每 30 秒一次）：
+  // 单轮超时（如 moonshot 偶发 8 秒超时）不再立刻发「查询失败」+「已恢复」一对邮件。
+  const PROBE_FAIL_ROUNDS = 2;
+  const PROBE_OK_ROUNDS = 3;
 
   const fails = active.filter((s) => s.ok === false);
   const probeState = store.getAlertState('__probe__') || {};
@@ -335,39 +401,55 @@ async function notifyAnomalies(snapshots, ctx) {
   const upgraded = !prevSig || added.length > 0 || fails.length > prevCount;
 
   if (fails.length) {
-    const send = cfg.notifyOnProbeFail !== false &&
-      (upgraded ? now - lastSentAt >= PROBE_MIN_GAP_MS : now - lastSentAt >= PROBE_REMIND_MS);
+    const failRounds = Number(probeState.failRounds || 0) + 1;
+    const confirmed = !!prevSig || failRounds >= PROBE_FAIL_ROUNDS;
+    if (!confirmed) {
+      // 尚未确认：只累计失败轮次，不把它当成已生效的失败状态，也不发邮件
+      store.setAlertState('__probe__', { at: now, failRounds, okRounds: 0 });
+    } else {
+      const send = cfg.notifyOnProbeFail !== false &&
+        (upgraded ? now - lastSentAt >= PROBE_MIN_GAP_MS : now - lastSentAt >= PROBE_REMIND_MS);
 
-    if (send) {
-      events.push({
-        type: 'warn', level: 1, uid: '__probe__',
-        name: `${fails.length} 个账号余额查询失败`, providerName: '查询失败',
-        note: fails.slice(0, 5).map((s) => `${s.name}：${String(s.error || '未知错误').slice(0, 60)}`).join('；') +
-          '（请求转发不受影响，请检查 Key 与上游地址）',
-        unit: '', remaining: 0, threshold: 0,
-        todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
-      });
+      if (send) {
+        events.push({
+          type: 'warn', level: 1, uid: '__probe__',
+          name: `${fails.length} 个账号余额查询失败`, providerName: '查询失败',
+          note: fails.slice(0, 5).map((s) => `${s.name}：${String(s.error || '未知错误').slice(0, 60)}`).join('；') +
+            '（请求转发不受影响，请检查 Key 与上游地址）',
+          unit: '', remaining: 0, threshold: 0,
+          todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
+        });
+      }
+
+      // 无论发不发都记录当前状态。原来只在发送时写，基准一直是旧值，
+      // 列表一变就被判成新事件——这是抖动刷屏的直接原因。
+      store.setAlertState('__probe__', Object.assign(
+        { sig, count: fails.length, at: now, failRounds, okRounds: 0 },
+        send ? { lastSentAt: now } : {},
+      ));
     }
-
-    // 无论发不发都记录当前状态。原来只在发送时写，基准一直是旧值，
-    // 列表一变就被判成新事件——这是抖动刷屏的直接原因。
-    store.setAlertState('__probe__', Object.assign(
-      { sig, count: fails.length, at: now },
-      send ? { lastSentAt: now } : {},
-    ));
   } else if (prevSig) {
-    // 恢复：好消息必发，不占「1 小时一条」的额度
-    if (cfg.notifyOnProbeFail !== false) {
-      events.push({
-        type: 'recover', level: 0, uid: '__probe__',
-        name: '余额查询已恢复', providerName: `${active.length} 个账号可查`,
-        note: '此前查询失败的账号已全部恢复，余额判断重新可用',
-        unit: '', remaining: 0, threshold: 0,
-        todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
-      });
+    const okRounds = Number(probeState.okRounds || 0) + 1;
+    if (okRounds < PROBE_OK_ROUNDS) {
+      // 连续恢复确认中：暂不发恢复邮件，保持已确认的失败状态
+      store.setAlertState('__probe__', { sig: prevSig, count: prevCount, at: now, failRounds: 0, okRounds });
+    } else {
+      // 连续恢复正常：发一封「已恢复」
+      if (cfg.notifyOnProbeFail !== false) {
+        events.push({
+          type: 'recover', level: 0, uid: '__probe__',
+          name: '余额查询已恢复', providerName: `${active.length} 个账号可查`,
+          note: '此前查询失败的账号已全部恢复，余额判断重新可用',
+          unit: '', remaining: 0, threshold: 0,
+          todaySpent: null, weekSpent: null, dailyRate: null, daysLeft: null,
+        });
+      }
+      // lastSentAt 归零：恢复后若马上又失败，应当立刻通知，而不是被上一轮的间隔压住
+      store.setAlertState('__probe__', { sig: '', count: 0, at: now, failRounds: 0, okRounds: 0, lastSentAt: 0 });
     }
-    // lastSentAt 归零：恢复后若马上又失败，应当立刻通知，而不是被上一轮的间隔压住
-    store.setAlertState('__probe__', { sig: '', count: 0, at: now, lastSentAt: 0 });
+  } else if (probeState.failRounds || probeState.okRounds) {
+    // 单次抖动后恢复正常：清掉累计轮次即可，不发任何邮件
+    store.setAlertState('__probe__', { at: now, failRounds: 0, okRounds: 0 });
   }
 
   if (!events.length) return null;
@@ -481,6 +563,101 @@ async function notifyBlock(entry, ctx, recovered) {
  * 每日用量日报（对应桌面端的「发送用量报告」）。
  * 默认关闭；开启后每天到点后的第一次刷新发一封，同一天只发一次。
  */
+/**
+ * 构造用量日报（v22.1.1，纯函数，便于测试）：
+ *   - 查不到余额（remaining == null：平台不提供余额接口 / 查询失败）不再显示成「余额为 0」或 ¥0.00，
+ *     余额列显示「—」、状态显示「无余额数据 / 查询失败」，且不计入余额合计；
+ *   - 今日 / 近 7 日 / 日均消耗：本机历史快照不足 2 个点时无法估算，显示「—」，不默认写 0；
+ *   - 合计只统计已知数值，并注明有几个账号未计入；不同币种分开合计；
+ *   - 极小但非零的金额显示「< 币种0.01」，不再被四舍五入成 0.00。
+ */
+function buildDailyReport(snapshots, ctx) {
+  const now = new Date();
+  const day = now.toLocaleDateString('sv-SE');
+  const list = (snapshots || []).filter((s) => s && s.enabled !== false);
+  const numOrNull = (v) => (v == null || v === '' || typeof v === 'boolean' || !Number.isFinite(Number(v))) ? null : Number(v);
+
+  const rows = list.map((s) => {
+    const unit = s.unit || 'CNY';
+    const ok = s.ok !== false;
+    const remainingNum = ok ? numOrNull(s.remaining) : null;
+    const stats = s.stats || {};
+    // 本次查询失败时余额与本地消耗估算都不可信（快照可能已过期），一律显示 —
+    const haveHistory = ok && Number(stats.pointCount || 0) >= 2;
+    // v22.1.1：消耗列只显示「有样本且确实观察到扣费（>0）」的数值；
+    // 0 或负值不再写成 ¥0.00（余额没变化/平台返回整数精度时无法断言没花钱），一律显示 —。
+    const positiveOrNull = (v) => (v != null && Number.isFinite(v) && v > 0) ? v : null;
+    const todaySpent = haveHistory ? positiveOrNull(numOrNull(stats.todaySpent)) : null;
+    const weekSpent = haveHistory ? positiveOrNull(numOrNull(stats.weekSpent)) : null;
+    const dailyRate = haveHistory ? positiveOrNull(numOrNull(stats.dailyRate)) : null;
+    const daysLeft = dailyRate != null ? positiveOrNull(numOrNull(stats.daysLeft)) : null;
+    let state = '正常';
+    let stateColor = '#12b76a';
+    if (!ok) { state = '查询失败'; stateColor = '#d92d20'; }
+    else if (remainingNum == null) { state = '无余额数据'; stateColor = '#8a8f9c'; }
+    else if (s.blocked) { state = '已熔断'; stateColor = '#d92d20'; }
+    else if (remainingNum <= 0) { state = '余额为 0'; stateColor = '#d92d20'; }
+    return { name: s.name || '(未命名)', unit, remainingNum, todaySpent, weekSpent, dailyRate, daysLeft, state, stateColor };
+  });
+
+  const addTo = (map, unit, value) => { map.set(unit, (map.get(unit) || 0) + value); };
+  const balByUnit = new Map();
+  const todayByUnit = new Map();
+  for (const r of rows) {
+    if (r.remainingNum != null) addTo(balByUnit, r.unit, r.remainingNum);
+    if (r.todaySpent != null) addTo(todayByUnit, r.unit, r.todaySpent);
+  }
+  const fmtTotals = (map) => {
+    if (!map.size) return '—';
+    return Array.from(map.entries()).map(([u, v]) => fmtMoney(v, u)).join(' + ');
+  };
+  const balKnown = rows.filter((r) => r.remainingNum != null).length;
+  const todayKnown = rows.filter((r) => r.todaySpent != null).length;
+  const summary = {
+    accounts: rows.length,
+    balanceKnown: balKnown,
+    balanceUnknown: rows.length - balKnown,
+    todayKnown,
+    todayUnknown: rows.length - todayKnown,
+  };
+
+  const cell = (content) => '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + content + '</td>';
+  const trs = rows.map((r) => '<tr>' +
+    '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;font-weight:600;">' + escapeHtml(r.name) + '</td>' +
+    cell(r.remainingNum == null ? '—' : fmtMoney(r.remainingNum, r.unit)) +
+    cell(r.todaySpent == null ? '—' : fmtMoney(r.todaySpent, r.unit)) +
+    cell(r.weekSpent == null ? '—' : fmtMoney(r.weekSpent, r.unit)) +
+    cell(r.dailyRate == null ? '—' : fmtMoney(r.dailyRate, r.unit)) +
+    cell(fmtDays(r.daysLeft)) +
+    '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;color:' + r.stateColor + ';">' + escapeHtml(r.state) + '</td>' +
+    '</tr>').join('');
+
+  const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:680px;margin:0 auto;color:#222;">' +
+    '<h2 style="margin:0 0 4px;font-size:18px;">' + day + ' 用量日报</h2>' +
+    '<p style="margin:0 0 16px;color:#666;font-size:13px;">' + rows.length + ' 个账号 · 余额合计 ' + fmtTotals(balByUnit) +
+    '（' + balKnown + ' 个可查；' + (rows.length - balKnown) + ' 个无余额数据，未计入）' +
+    ' · 今日消耗 ' + fmtTotals(todayByUnit) +
+    '（' + todayKnown + ' 个账号有估算数据；' + (rows.length - todayKnown) + ' 个样本不足或未检测到扣费，未计入）</p>' +
+    '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
+    '<tr style="color:#8a8f9c;font-size:12px;">' +
+    '<th style="text-align:left;padding:6px 10px;border-bottom:1px solid #e5e7ec;">账号</th>' +
+    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">余额</th>' +
+    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">今日</th>' +
+    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">近 7 日</th>' +
+    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">日均</th>' +
+    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">可用</th>' +
+    '<th style="text-align:left;padding:6px 10px;border-bottom:1px solid #e5e7ec;">状态</th>' +
+    '</tr>' + trs + '</table>' +
+    '<p style="margin:14px 0 0;color:#8a8f9c;font-size:12px;line-height:1.7;">' +
+    '「—」= 无数据：平台未提供余额接口、本次查询失败，或历史样本不足无法估算消耗，<strong>不等于 0</strong>。<br>' +
+    '余额合计只统计能查到余额的账号；真实余额为 0 才会显示 ¥0.00 与「余额为 0」。<br>' +
+    '今日/近 7 日/日均消耗由本机记录的余额快照差值估算：只有确实观察到扣费且样本足够才显示数值，' +
+    '未检测到扣费或样本不足显示「—」（不代表没有使用；部分平台余额精度有限），与平台账单可能存在差异。</p>' +
+    (ctx && ctx.panelUrl ? '<p style="margin:14px 0 0;font-size:12px;"><a href="' + escapeHtml(ctx.panelUrl) + '" style="color:#2563eb;">打开网关面板</a></p>' : '') +
+    '</div>';
+  return { day, subject: '[LLM 网关] ' + day + ' 用量日报', html, summary };
+}
+
 async function maybeDailyReport(snapshots, ctx) {
   const cfg = store.getAlertConfig();
   if (!cfg.reportEnabled) return null;
@@ -494,41 +671,7 @@ async function maybeDailyReport(snapshots, ctx) {
   const st = store.getAlertState('__report__') || {};
   if (st.lastDate === day) return null;
 
-  const list = (snapshots || []).filter((s) => s.enabled !== false);
-  const sum = list.reduce((n, s) => n + (Number(s.remaining) || 0), 0);
-  const today = list.reduce((n, s) => n + (Number(s.stats && s.stats.todaySpent) || 0), 0);
-
-  const row = (s) => {
-    const state = s.ok === false ? '查询失败' : (s.blocked ? '已熔断' : (Number(s.remaining) > 0 ? '正常' : '余额为 0'));
-    const color = state === '正常' ? '#12b76a' : '#d92d20';
-    return '<tr>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;font-weight:600;">' + escapeHtml(s.name) + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + fmtAmount(s.remaining, s.unit) + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + (fmtAmount(s.stats && s.stats.todaySpent, s.unit) || '—') + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + (fmtAmount(s.stats && s.stats.weekSpent, s.unit) || '—') + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + (fmtAmount(s.stats && s.stats.dailyRate, s.unit) || '—') + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;text-align:right;">' + fmtDays(s.stats && s.stats.daysLeft) + '</td>' +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eef0f4;color:' + color + ';">' + state + '</td>' +
-      '</tr>';
-  };
-
-  const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:680px;margin:0 auto;color:#222;">' +
-    '<h2 style="margin:0 0 4px;font-size:18px;">' + day + ' 用量日报</h2>' +
-    '<p style="margin:0 0 16px;color:#666;font-size:13px;">' + list.length + ' 个账号 · 余额合计 ' + fmtAmount(sum, 'CNY') +
-    ' · 今日消耗 ' + fmtAmount(today, 'CNY') + '</p>' +
-    '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
-    '<tr style="color:#8a8f9c;font-size:12px;">' +
-    '<th style="text-align:left;padding:6px 10px;border-bottom:1px solid #e5e7ec;">账号</th>' +
-    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">余额</th>' +
-    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">今日</th>' +
-    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">近 7 日</th>' +
-    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">日均</th>' +
-    '<th style="text-align:right;padding:6px 10px;border-bottom:1px solid #e5e7ec;">可用</th>' +
-    '<th style="text-align:left;padding:6px 10px;border-bottom:1px solid #e5e7ec;">状态</th>' +
-    '</tr>' + list.map(row).join('') + '</table>' +
-    (ctx && ctx.panelUrl ? '<p style="margin:18px 0 0;font-size:12px;"><a href="' + escapeHtml(ctx.panelUrl) + '" style="color:#2563eb;">打开网关面板</a></p>' : '') +
-    '</div>';
-
+  const rep = buildDailyReport(snapshots, ctx);
   try {
     const r = await sendMail({
       host: cfg.smtpHost,
@@ -538,8 +681,8 @@ async function maybeDailyReport(snapshots, ctx) {
       pass: cfg.smtpPass,
       from: cfg.smtpUser,
       to: recipients,
-      subject: '[LLM 网关] ' + day + ' 用量日报',
-      html,
+      subject: rep.subject,
+      html: rep.html,
     });
     store.setAlertState('__report__', { lastDate: day });
     return r;
@@ -581,4 +724,4 @@ async function sendTestMail() {
   });
 }
 
-module.exports = { maybeNotify, notifyAnomalies, maybeDailyReport, notifyBlock, sendTestMail, evaluate, fmtAmount, unitSymbol, unitSuffix, fmtDays, buildHtml };
+module.exports = { maybeNotify, notifyAnomalies, maybeDailyReport, notifyBlock, sendTestMail, evaluate, fmtAmount, fmtMoney, unitSymbol, unitSuffix, fmtDays, buildHtml, buildSubject, buildDailyReport };

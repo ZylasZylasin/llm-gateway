@@ -1,3 +1,5 @@
+> ⚠️ **This English README is based on an older version and is pending update. The Chinese [README.md](README.md) is authoritative (v22.3.0).**
+
 > Author: Zylas ｜ GitHub: https://github.com/ZylasZylasin ｜ Website: https://www.zzoppi.top
 
 # LLM Gateway

@@ -34,6 +34,16 @@ function parseProxyUrl(str) {
   }
   const port = Number(u.port) || (protocol === 'https' ? 443 : (protocol.indexOf('socks') === 0 ? 1080 : 80));
   if (!u.hostname) throw new Error('代理地址缺主机名');
+  // v22.3.0：代理地址只能是 协议://[user:pass@]host:port。
+  // 带路径 / 查询参数 / 锚点的是订阅链接或网页地址（例如 Clash 订阅 …?token=…），
+  // 以前这里静默忽略路径和 token，后续 CONNECT 必然 405 / 超时，页面却显示“已启用”。
+  const pth = u.pathname || '/';
+  if (pth !== '/' || u.search || u.hash) {
+    const err = new Error('这不是代理地址，而是带路径/参数的链接（常见于 Clash 订阅链接）。请把它填到 Clash Verge / Clash Meta 客户端；网关的「出站代理」只填客户端提供的本地代理地址，例如 http://127.0.0.1:7897 或 socks5://127.0.0.1:7897');
+    err.code = 'PROXY_NOT_PROXY_URL';
+    err.looksLikeSubscription = true;
+    throw err;
+  }
   return {
     protocol: protocol === 'socks5h' ? 'socks5' : protocol,
     host: u.hostname,
@@ -226,24 +236,76 @@ let cachedUrl = null;
 
 /* ---------------- p04：判断某个上游是不是海外预设（默认策略 auto 用） ---------------- */
 
-const OVERSEAS_NAME_HINTS = ['openai', 'gpt', 'chatgpt', 'anthropic', 'claude', 'gemini', 'google', 'aistudio', 'xai', 'grok', 'mistral', 'groq', 'openrouter', 'novita'];
-const OVERSEAS_HOST_RE = /(^|\.)(openai\.com|anthropic\.com|generativelanguage\.googleapis\.com|grok\.com|x\.ai|mistral\.ai|groq\.com|openrouter\.ai|novita\.ai)$/i;
+// v22.3.0：auto 只按「明确属于海外服务的域名」判定，不再按上游名字猜。
+// 旧实现只要名字里含 gpt / google 等就把整条上游塞进代理，名为 Fuel_GPT-Plus 的国内中转因此
+// 在代理异常时全部 502。自定义域名 / 中转站 / 未知域名一律直连，需要走代理请在上游出口或默认策略里显式选择。
+const OVERSEAS_HOST_SUFFIXES = [
+  'openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'claude.com',
+  'generativelanguage.googleapis.com', 'aistudio.google.com', 'gemini.google.com',
+  'grok.com', 'x.ai', 'mistral.ai', 'groq.com', 'openrouter.ai', 'novita.ai',
+  'cohere.com', 'perplexity.ai', 'together.xyz', 'fireworks.ai', 'deepinfra.com',
+  'cerebras.ai', 'sambanova.ai', 'siliconflow.com', 'moonshot.ai', 'minimax.io', 'z.ai',
+];
+
+function isOverseasHost(hostname) {
+  const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (!h) return false;
+  return OVERSEAS_HOST_SUFFIXES.some(function (s) { return h === s || h.endsWith('.' + s); });
+}
 
 /**
- * 判断上游是否属于「海外预设」：名字命中（openai / claude / gemini / grok …）
- * 或任一候选地址的主机名是已知海外域名。国内预设、自定义、未知上游返回 false（走直连）。
+ * 判断上游是否属于「海外预设」：仅看任一候选地址的主机名是否为已知海外域名。
+ * 国内预设、自定义、未知上游返回 false（走直连）。
  */
 function isOverseasUpstream(up) {
   if (!up) return false;
-  const nm = String(up.name || '').toLowerCase().replace(/[\s_-]/g, '');
-  if (OVERSEAS_NAME_HINTS.some(function (h) { return nm.indexOf(h) >= 0; })) return true;
   const urls = [];
   if (Array.isArray(up.candidates)) up.candidates.forEach(function (c) { urls.push(c && (c.url || c)); });
   if (Array.isArray(up.urls)) up.urls.forEach(function (u) { urls.push(u); });
   for (let i = 0; i < urls.length; i++) {
-    try { if (OVERSEAS_HOST_RE.test(new URL(String(urls[i])).hostname)) return true; } catch (_) { /* ignore */ }
+    try { if (isOverseasHost(new URL(String(urls[i])).hostname)) return true; } catch (_) { /* ignore */ }
   }
   return false;
+}
+
+/**
+ * lib/http.js 的余额 / 用量查询按默认策略选路：
+ *   all  → 目标全部走全局代理；
+ *   auto → 只有明确海外域名走代理；国内平台 / 未知域名直连（不再全部无条件进代理）；
+ *   没配代理 / 地址无效 → 直连。
+ */
+function shouldProxyHost(hostname) {
+  let pa = null;
+  try { pa = fromEnv(); } catch (_) { return false; }
+  if (!pa) return false;
+  const scope = String(process.env.OUTBOUND_PROXY_SCOPE || 'auto').toLowerCase();
+  if (scope === 'all') return true;
+  return isOverseasHost(hostname);
+}
+
+/** 真实拨测：通过代理 CONNECT（HTTP / HTTPS / SOCKS5）到公共 HTTPS 站点，验证隧道是否真的建得起来。 */
+async function testProxyConnection(proxyUrl, opts) {
+  opts = opts || {};
+  const p = parseProxyUrl(proxyUrl);
+  const targets = opts.targets || [{ host: 'www.gstatic.com', port: 443 }, { host: 'api.openai.com', port: 443 }];
+  const timeoutMs = opts.timeoutMs || 5000;
+  const connectFn = p.protocol === 'socks5' ? socks5Connect : httpConnect;
+  const started = Date.now();
+  let lastErr = null;
+  const tried = [];
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    tried.push(t.host + ':' + t.port);
+    try {
+      const sock = await connectFn(p, t.host, t.port, timeoutMs);
+      try { sock.destroy(); } catch (_) { /* ignore */ }
+      return { ok: true, ms: Date.now() - started, target: t.host + ':' + t.port, tried: tried, protocol: p.protocol };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  const msg = String((lastErr && lastErr.message) || '未知错误');
+  return { ok: false, ms: Date.now() - started, error: msg, tried: tried, protocol: p.protocol };
 }
 
 /** 读 process.env.OUTBOUND_PROXY；没配置返回 null。地址变化会重建 agent。 */
@@ -261,5 +323,8 @@ module.exports = {
   createProxyAgents: createProxyAgents,
   fromEnv: fromEnv,
   isOverseasUpstream: isOverseasUpstream,
+  isOverseasHost: isOverseasHost,
+  shouldProxyHost: shouldProxyHost,
+  testProxyConnection: testProxyConnection,
   __test: { httpConnect: httpConnect, socks5Connect: socks5Connect },
 };

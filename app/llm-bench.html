@@ -1105,6 +1105,118 @@ button:focus-visible,.tab:focus-visible,.btn:focus-visible,.mini-btn:focus-visib
   100%{filter:brightness(1);text-shadow:0 0 0 rgba(95,216,230,0)}
 }
 .val-flash{animation:valFlash var(--d-emph) var(--e-enter) both}
+
+/* ============================================================
+ * v22.2.0 设置中心：顶部齿轮入口 + 左侧分类、右侧表单的大弹窗
+ * ============================================================ */
+.hdr-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.settings-btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.5px;color:#eaf7fa;
+  border:1px solid rgba(95,216,230,.45);
+  background:linear-gradient(135deg,rgba(95,216,230,.16),rgba(61,220,151,.08));
+  box-shadow:0 8px 26px -14px rgba(95,216,230,.6);
+  transition:transform .15s,border-color .2s,background .2s;
+}
+.settings-btn:hover{border-color:rgba(95,216,230,.8);background:linear-gradient(135deg,rgba(95,216,230,.24),rgba(61,220,151,.12))}
+.settings-btn:active{transform:scale(.96)}
+.settings-btn svg{width:16px;height:16px;flex:none}
+#settingsCenter{z-index:230}
+.sc-box{
+  width:min(980px,94vw);height:min(780px,90vh);max-height:90vh;padding:0;display:flex;flex-direction:column;
+  overflow:hidden;border-radius:26px;
+}
+.sc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 24px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sc-title{font-size:18px;font-weight:700;letter-spacing:.4px;color:#f2f6fa;display:flex;align-items:center;gap:8px}
+.sc-sub{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
+.sc-close{
+  flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);
+  color:#c8d0dc;font-size:15px;cursor:pointer;line-height:1;transition:background .15s,color .15s;
+}
+.sc-close:hover{background:rgba(255,111,139,.16);color:#ffd7de;border-color:rgba(255,111,139,.4)}
+.sc-layout{flex:1;min-height:0;display:grid;grid-template-columns:196px 1fr}
+.sc-nav{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-right:1px solid rgba(255,255,255,.06);overflow-y:auto;background:rgba(0,0,0,.14)}
+.sc-tab{
+  text-align:left;padding:11px 14px;border-radius:12px;border:1px solid transparent;background:transparent;color:#aab2c2;
+  font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s;
+}
+.sc-tab:hover{color:#eef3f8;background:rgba(255,255,255,.05)}
+.sc-tab.active{color:#eafcff;background:linear-gradient(135deg,rgba(95,216,230,.18),rgba(61,220,151,.07));border-color:rgba(95,216,230,.36)}
+.sc-main{min-width:0;overflow-y:auto;padding:18px 22px 22px;scrollbar-width:none;-ms-overflow-style:none}
+.sc-main::-webkit-scrollbar{width:0;height:0;display:none}
+.sc-panel{display:none;flex-direction:column;gap:14px}
+.sc-panel.active{display:flex}
+.sc-card{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px 18px;background:rgba(255,255,255,.03)}
+.sc-card-title{font-size:13px;font-weight:650;color:#e9eef5;letter-spacing:.3px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sc-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sc-card-head .sc-card-title{margin-bottom:6px}
+.sc-field{margin-bottom:14px}
+.sc-field:last-child{margin-bottom:0}
+.sc-field label{display:block;font-size:12px;color:#c6cedb;margin-bottom:6px;line-height:1.5;font-weight:550}
+.sc-key{font-family:var(--mono);font-size:10px;color:var(--dim);background:rgba(255,255,255,.05);padding:1px 5px;border-radius:5px;margin-left:4px}
+.sc-field input[type=text],.sc-field input[type=password],.sc-field input[type=number],.sc-field select{
+  width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.32);
+  color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.sc-field input:focus,.sc-field select:focus{border-color:rgba(95,216,230,.6);box-shadow:0 0 0 3px rgba(95,216,230,.13)}
+.sc-field select option{background:#12131c;color:#e9eef5}
+.sc-field input[type=range]{width:100%;accent-color:#5fd8e6}
+.sc-hint{font-size:11.5px;color:#8b93a6;line-height:1.65;margin-top:6px}
+.sc-dim{color:#727b8e}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+.sc-checks{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.sc-check{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#cfd6e2;line-height:1.55;cursor:pointer}
+.sc-check input{width:auto;margin:3px 0 0;accent-color:#5fd8e6;flex:none}
+.sc-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.sc-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.sc-sticky{position:sticky;bottom:-22px;padding:12px 0 6px;background:linear-gradient(to top,rgba(20,21,28,.98) 62%,rgba(20,21,28,0));z-index:2}
+.sc-btn{padding:11px 20px;font-size:12px;letter-spacing:.06em;border-radius:14px}
+.sc-msg{font-size:12px;line-height:1.6;color:#9aa3b5;word-break:break-word;flex:1;min-width:120px}
+.sc-msg.ok{color:var(--green)}
+.sc-msg.bad{color:var(--danger)}
+.sc-tag{display:inline-block;font-size:10px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#aab3c5;letter-spacing:.2px;margin-left:6px;white-space:nowrap}
+.sc-tag.ok{color:#8ff0c8;border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.08)}
+.sc-tag.warn{color:#ffd98a;border-color:rgba(244,199,106,.4);background:rgba(244,199,106,.08)}
+.sc-note{font-size:12px;line-height:1.65;color:#b9c1d0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:10px}
+.sc-note.ok{color:#a9f0d1;border-color:rgba(61,220,151,.28);background:rgba(61,220,151,.07)}
+.sc-note.warn{color:#ffe0a3;border-color:rgba(244,199,106,.32);background:rgba(244,199,106,.07)}
+.sc-ok{color:#8ff0c8}.sc-bad{color:var(--danger)}
+.sc-state{font-size:13px;line-height:1.7;color:#d6dce8;word-break:break-word}
+.sc-state code,.sc-saved code{font-family:var(--mono);font-size:12px;color:#a8ecf7;background:rgba(95,216,230,.08);padding:1px 6px;border-radius:6px}
+.sc-saved{font-size:12px;color:#98a1b3;margin-top:8px;line-height:1.7}
+.sc-uplist{display:flex;flex-direction:column;gap:8px}
+.sc-up{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.18)}
+.sc-up-main{min-width:0;flex:1}
+.sc-up-name{font-size:13px;font-weight:600;color:#e9eef5;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sc-up-name .sc-tag{margin-left:2px}
+.sc-up-url{font-family:var(--mono);font-size:10.5px;color:#7f889b;margin-top:4px;word-break:break-all;line-height:1.55}
+.sc-up-meta{font-size:11px;color:#98a1b3;margin-top:4px;line-height:1.6;word-break:break-word}
+.sc-up-edit{flex:none}
+.sc-up-side{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.sc-up-side select,.sc-clash-row select{padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.32);color:var(--text);font-family:inherit;font-size:12px;max-width:240px}
+.sc-up-side select option,.sc-clash-row select option{background:#12131c;color:#e9eef5}
+.sc-clash-group{border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;background:rgba(0,0,0,.18)}
+.sc-clash-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sc-clash-name{font-size:13px;font-weight:600;color:#e9eef5}
+.sc-clash-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sc-clash-row select{flex:1;min-width:180px;max-width:none}
+.sc-tag.locked{color:#8ff0c8;border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.1)}
+.sc-tag.auto{color:#9fb3d9;border-color:rgba(159,179,217,.3)}
+.sc-links{display:flex;gap:8px;flex-wrap:wrap}
+.sc-links a{text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
+.sc-kv{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:12.5px}
+.sc-kv:last-of-type{border-bottom:none}
+.sc-kv span{color:#8b93a6;flex:none}
+.sc-kv b{font-family:var(--mono);font-weight:500;color:#dfe6f0;word-break:break-all;text-align:right}
+@media(max-width:760px){
+  .sc-box{width:96vw;height:92vh;max-height:92vh;border-radius:20px}
+  .sc-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .sc-nav{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid rgba(255,255,255,.06);padding:10px 12px}
+  .sc-tab{padding:8px 12px;font-size:12px}
+  .sc-main{padding:14px}
+  .sc-head{padding:16px 18px 12px}
+  .sc-sticky{bottom:-14px}
+}
 </style>
 </head>
 <body>
@@ -1123,6 +1235,12 @@ button:focus-visible,.tab:focus-visible,.btn:focus-visible,.mini-btn:focus-visib
         <h1><span>LLM 算力指挥中心</span></h1>
         <div class="sub">LOCAL INFERENCE BENCHMARK · ServLlama / llama.cpp / OpenAI-Compatible</div>
       </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="settings-btn" id="btnSettingsCenter" type="button" title="打开设置中心：代理、上游、告警日报、运行参数" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>设置</span>
+      </button>
     </div>
   </div>
 
@@ -1563,22 +1681,23 @@ http://127.0.0.1:8002'></textarea>
       </div>
       <div class="field-row">
         <div class="field">
-          <label>出站代理（p05）</label>
-          <select id="upProxy">
+          <label>批量导入后的出口</label>
+          <select id="bulkProxy">
             <option value="default">跟随默认策略</option>
             <option value="direct">强制直连</option>
+            <option value="global">强制走全局代理</option>
             <option value="custom">自定义代理</option>
           </select>
         </div>
         <div class="field">
           <label>自定义代理地址（custom 时使用）</label>
-          <input id="upProxyUrl" type="text" placeholder="socks5://user:pass@127.0.0.1:1080" spellcheck="false">
+          <input id="bulkProxyUrl" type="text" placeholder="http://127.0.0.1:7897 或 socks5://user:pass@127.0.0.1:1080" spellcheck="false">
         </div>
       </div>
 
       <div class="test-row">
         <button class="btn btn-ghost" id="bulkParse">解析预览</button>
-        <button class="btn btn-ghost" id="bulkPreset">填入 8 个平台</button>
+        <button class="btn btn-ghost" id="bulkPreset">填入常用平台预设</button>
         <select class="flt-sel" id="bulkDup">
           <option value="skip">重名跳过</option>
           <option value="over">重名覆盖</option>
@@ -1661,6 +1780,25 @@ http://127.0.0.1:8002'></textarea>
         </div>
       </div>
 
+      <!-- v22.3.0：出口设置真正放到上游编辑弹窗里。旧版这两个控件只存在于「批量导入」弹窗，
+           编辑上游时保存只会读/写批量弹窗里的默认值，导致出口永远改不了。 -->
+      <div class="field-row">
+        <div class="field">
+          <label>这条上游的出口</label>
+          <select id="upProxy">
+            <option value="default">跟随默认策略（海外域名自动走全局代理）</option>
+            <option value="direct">强制直连</option>
+            <option value="global">强制走全局代理</option>
+            <option value="custom">自定义代理</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>自定义代理地址（仅「自定义代理」时使用）</label>
+          <input id="upProxyUrl" type="text" placeholder="http://127.0.0.1:7897 或 socks5://127.0.0.1:7897" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+      <div class="hint" style="margin:-6px 0 10px">「强制走全局代理」会使用「设置 → 出站代理」里的地址（未配置全局代理时按直连）；需要不同线路时请填 Clash 混合端口。</div>
+
       <div class="field">
         <label>余额熔断后转移（可选）</label>
         <div class="fo-row">
@@ -1683,6 +1821,356 @@ http://127.0.0.1:8002'></textarea>
         <button class="btn btn-ghost" id="upCancel">取消</button>
         <button class="btn btn-ghost" id="upDelete" style="display:none;color:var(--danger);border-color:rgba(255,111,139,.4)">删除</button>
         <button class="btn btn-primary" id="upSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== v22.2.0 设置中心（顶部齿轮入口）：代理 / 上游 / 告警日报熔断 / 运行参数 / 关于 ========== -->
+  <div class="modal" id="settingsCenter" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <div class="modal-box sc-box">
+      <div class="sc-head">
+        <div>
+          <div class="sc-title" id="scTitle">⚙ 设置中心</div>
+          <div class="sc-sub">网关设置集中在这里：出站代理与 Clash 线路、上游与模型、告警 · 日报 · 熔断、WorkBuddy、运行参数、关于与数据</div>
+        </div>
+        <button type="button" class="sc-close" id="scClose" title="关闭" aria-label="关闭设置中心">✕</button>
+      </div>
+      <div class="sc-layout">
+        <nav class="sc-nav" id="scNav" aria-label="设置分类">
+          <button type="button" class="sc-tab active" data-sc="proxy">出站代理</button>
+          <button type="button" class="sc-tab" data-sc="upstreams">上游与模型</button>
+          <button type="button" class="sc-tab" data-sc="alert">告警 · 日报 · 熔断</button>
+          <button type="button" class="sc-tab" data-sc="workbuddy">WorkBuddy</button>
+          <button type="button" class="sc-tab" data-sc="runtime">运行参数</button>
+          <button type="button" class="sc-tab" data-sc="about">关于与数据</button>
+        </nav>
+        <div class="sc-main">
+
+          <!-- 出站代理 -->
+          <section class="sc-panel active" data-sc-panel="proxy">
+            <div class="sc-card">
+              <div class="sc-card-title">当前生效状态</div>
+              <div class="sc-state" id="scProxyState">读取中…</div>
+              <div class="sc-saved" id="scProxySaved"></div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">全局出站代理 <span class="sc-tag ok">保存即生效 · 无需重启</span></div>
+              <div class="sc-field">
+                <label for="scProxyInput">代理地址</label>
+                <input id="scProxyInput" type="text" placeholder="留空 = 保持已保存地址不变；填新地址可覆盖" spellcheck="false" autocomplete="off">
+                <div class="sc-hint">支持 <code>http://</code>、<code>https://</code>、<code>socks5://</code>，例如 <code>http://127.0.0.1:7897</code>（Clash Verge 混合端口）或 <code>socks5://用户:密码@127.0.0.1:1080</code>。<b>这里只能填代理地址（协议 + 主机 + 端口）；Clash 订阅链接请填进 Clash 客户端，不要填在这里。</b>地址含账号密码、路径或 token 时页面只显示掩码，不回显明文。保存后立即对后续请求生效；正在进行的请求不受影响。</div>
+                <div class="sc-inline">
+                  <button type="button" class="mini-btn" id="scProxyClear">清空代理（恢复直连）</button>
+                  <button type="button" class="mini-btn" id="scProxyTest">测试出站代理</button>
+                  <span class="sc-msg" id="scProxyTestMsg"></span>
+                  <span class="sc-dim">清空后还要点下面的「保存代理设置」。</span>
+                </div>
+              </div>
+              <div class="sc-field">
+                <label for="scProxyScope">默认策略（没有单独设置出口的上游都按它）</label>
+                <select id="scProxyScope">
+                  <option value="auto">auto：仅明确海外域名的上游走代理，其余直连</option>
+                  <option value="all">all：全部上游都走全局代理</option>
+                </select>
+                <div class="sc-hint">单个上游可在「上游与模型」里单独设「跟随默认策略 / 强制直连 / 强制走全局代理 / 自定义代理」，单独设置优先。auto 只按目标域名判断（openai.com、anthropic.com 等），<b>不再按上游名字里有没有 gpt 来猜</b>，所以名为 Fuel_GPT-Plus 之类的国内中转不会被误送进代理；自定义域名请用单上游出口明确指定。</div>
+              </div>
+              <div class="sc-actions">
+                <button type="button" class="btn btn-primary sc-btn" id="scProxySave">保存代理设置</button>
+                <span class="sc-msg" id="scProxyMsg"></span>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">Clash Verge / Clash Meta（Mihomo）线路选择与锁定 <span class="sc-tag warn">控制器集成</span></div>
+              <div class="sc-state" id="scClashState">读取中…</div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scClashUrl">External Controller 地址</label>
+                  <input id="scClashUrl" type="text" placeholder="http://127.0.0.1:9097" spellcheck="false" autocomplete="off">
+                </div>
+                <div class="sc-field">
+                  <label for="scClashSecret">控制器 Secret（没有可留空）</label>
+                  <input id="scClashSecret" type="password" placeholder="已保存则不回显；留空保持不变" autocomplete="new-password">
+                </div>
+              </div>
+              <label class="sc-check"><input type="checkbox" id="scClashClearSecret"> 清除已保存的 Secret</label>
+              <div class="sc-hint">在 Clash Verge / Clash Meta 设置里开启「External Controller」（外部控制）并记下地址、端口与 Secret。常见默认：Clash Verge <code>127.0.0.1:9097</code>，Clash Meta / Mihomo <code>127.0.0.1:9090</code>，以你的客户端实际显示为准。<b>控制器用来切换/锁定线路；实际流量还需要把上面的「全局出站代理」指向 Clash 的混合端口（Clash Verge 常见 7897，Clash Meta 常见 7890），两条链路是分开的。</b>Secret 加密保存在 data\clash.json，接口只返回是否已设置。</div>
+              <div class="sc-actions">
+                <button type="button" class="mini-btn" id="scClashSave">保存控制器配置</button>
+                <button type="button" class="mini-btn" id="scClashLoad">读取策略组 / 节点</button>
+                <button type="button" class="mini-btn" id="scClashCheck">立即核对锁定</button>
+                <span class="sc-msg" id="scClashMsg"></span>
+              </div>
+              <div id="scClashGroups" class="sc-uplist" style="margin-top:12px"><div class="empty">保存控制器后点「读取策略组 / 节点」。</div></div>
+              <div class="sc-hint">只有 <b>Selector</b> 类型策略组可以手动选节点和锁定；URLTest / Fallback / LoadBalance 由 Clash 自动决定，这里只读显示。锁定后网关每 15 秒核对，被切走会切回锁定节点；解锁后不再干预。手机端 Clash Meta 需让控制器监听局域网地址，本机网关才能访问。</div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <div>
+                  <div class="sc-card-title">独立出口中继 outbound-relay（Windows 便携包）</div>
+                  <div class="sc-hint">给「按进程分流」的 VPN 用的独立 CONNECT 中继（runtime\outbound-relay.exe，默认 127.0.0.1:19080）。它不是 Clash 控制器，也不是全局代理本身；需要单独运行 start-outbound-relay.bat，再把全局代理指向它。</div>
+                </div>
+                <button type="button" class="mini-btn" id="scRelayRefresh">刷新状态</button>
+              </div>
+              <div class="sc-state" id="scRelayState">尚未检查</div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">各上游的出口设置</div>
+              <div class="sc-hint" style="margin-bottom:10px">可直接在每行下拉框改出口（立即保存，不会影响其它上游）；点「编辑」打开完整设置（地址、API Key、并发、RPM、熔断转移、自定义代理地址）。</div>
+              <div id="scUpList" class="sc-uplist"><div class="empty">读取中…</div></div>
+            </div>
+          </section>
+
+          <!-- 上游与模型 -->
+          <section class="sc-panel" data-sc-panel="upstreams">
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <div>
+                  <div class="sc-card-title">上游与模型列表</div>
+                  <div class="sc-hint">这里管理「请求发到哪里、用哪个 Key、并发多少、余额熔断后转到哪里、走哪条出口」。点每个上游右侧「编辑」。</div>
+                </div>
+                <button type="button" class="mini-btn" id="scUpAdd">＋ 添加上游</button>
+              </div>
+              <div id="scUpList2" class="sc-uplist"><div class="empty">读取中…</div></div>
+              <div class="sc-hint" style="margin-top:10px">API Key 保存后不回显明文（页面只显示「已配置 / 未配置」）；密钥加密状态见「关于与数据」。</div>
+            </div>
+          </section>
+
+          <!-- 告警 · 日报 · 熔断 -->
+          <section class="sc-panel" data-sc-panel="alert">
+            <div class="sc-card">
+              <div class="sc-card-title">邮件通知</div>
+              <div class="sc-note" id="scMailState">读取中…</div>
+              <div class="sc-field">
+                <label for="scMailTo">收件邮箱（多个用英文逗号分隔，最多 20 个）</label>
+                <input id="scMailTo" type="text" placeholder="you@example.com, other@example.com" spellcheck="false" autocomplete="off">
+              </div>
+              <div class="sc-checks">
+                <label class="sc-check"><input type="checkbox" id="scAlertEnabled"> 启用邮件告警</label>
+                <label class="sc-check"><input type="checkbox" id="scAlertRecover"> 余额 / 预计可用天数恢复后也发一封</label>
+                <label class="sc-check"><input type="checkbox" id="scAlertPool"> 全部账号不可用时发一封（每 6 小时最多一次）</label>
+                <label class="sc-check"><input type="checkbox" id="scAlertProbe"> 余额查询失败时发一封（连续失败确认后，不影响转发）</label>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">阈值与提醒节奏</div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scThreshold">全局提醒阈值（元）</label>
+                  <input id="scThreshold" type="number" min="0" step="0.01">
+                  <div class="sc-hint">余额低于此值发提醒；再低到「阈值 × 告急线比例」判为「告急」。账号单独设了阈值时以账号为准。</div>
+                </div>
+                <div class="sc-field">
+                  <label for="scCriticalRatio">告急线比例（提醒阈值的百分比，1–100）</label>
+                  <input id="scCriticalRatio" type="number" min="1" max="100" step="1">
+                  <div class="sc-hint">默认 20%，即余额 ≤ 全局阈值 × 20% 时标为「告急」。这里填百分比（如 20 表示 20%），保存后立即按新比例重新判定。</div>
+                </div>
+                <div class="sc-field">
+                  <label for="scRemind">持续提醒间隔（分钟）</label>
+                  <input id="scRemind" type="number" min="1" step="1">
+                  <div class="sc-hint">一直处于提醒状态时，每隔这么久补发一封，避免刷屏。</div>
+                </div>
+                <div class="sc-field">
+                  <label for="scEta">按消耗速度预警（天）</label>
+                  <input id="scEta" type="number" min="0" step="0.5">
+                  <div class="sc-hint">按近期消耗速度估算剩余可用天数，不足这么多天提前提醒；0 = 关闭 ETA 预警。进入 / 解除带迟滞，避免临界抖动。</div>
+                </div>
+                <div class="sc-field">
+                  <label for="scDwell">恢复确认冷静期（分钟）</label>
+                  <input id="scDwell" type="number" min="0" step="1">
+                  <div class="sc-hint">任何「已恢复」都要条件持续正常满这么久才发送（默认 30）；冷静期内再次变坏则静默回到提醒态。填 0 = 立即发送。</div>
+                </div>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">每日用量日报</div>
+              <div class="sc-checks">
+                <label class="sc-check"><input type="checkbox" id="scReportEnabled"> 每天发一封汇总邮件</label>
+              </div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scReportHour">发送时间（0–23 点）</label>
+                  <input id="scReportHour" type="number" min="0" max="23" step="1">
+                  <div class="sc-hint">到点后网关第一次刷新余额时发出，同一天只发一次。内容：各账号余额、今日 / 近 7 日消耗、日均、预计可用天数；查不到或样本不足显示「—」。</div>
+                </div>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">发件邮箱（SMTP）</div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scSmtpHost">SMTP 服务器</label>
+                  <input id="scSmtpHost" type="text" spellcheck="false" autocomplete="off">
+                </div>
+                <div class="sc-field">
+                  <label for="scSmtpPort">端口</label>
+                  <input id="scSmtpPort" type="number" min="1" max="65535" step="1">
+                </div>
+                <div class="sc-field">
+                  <label for="scSmtpUser">发件邮箱（账号）</label>
+                  <input id="scSmtpUser" type="text" spellcheck="false" autocomplete="off">
+                </div>
+                <div class="sc-field">
+                  <label for="scSmtpPass">授权码 / 密码</label>
+                  <input id="scSmtpPass" type="password" placeholder="保持不变请留空" autocomplete="new-password">
+                </div>
+                <div class="sc-field">
+                  <label for="scFromName">发件人显示名称</label>
+                  <input id="scFromName" type="text" spellcheck="false">
+                </div>
+              </div>
+              <label class="sc-check"><input type="checkbox" id="scSmtpSecure"> 使用 SSL/TLS 加密连接（163 邮箱 465 端口需开启）</label>
+              <div class="sc-hint">授权码只写不读：页面不回显已保存的授权码，留空即保持不变。换成自己的邮箱时填 SMTP 授权码，不是登录密码。</div>
+              <div class="sc-inline">
+                <button type="button" class="mini-btn" id="scBtnTestMail">发送测试邮件（用已保存的配置）</button>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">余额熔断</div>
+              <div class="sc-checks">
+                <label class="sc-check"><input type="checkbox" id="scBlockEnabled"> 启用余额熔断（低于熔断线时网关直接返回 402，请求不再发往上游）</label>
+                <label class="sc-check"><input type="checkbox" id="scBlockUseEstimate"> 估算余额也参与熔断</label>
+                <label class="sc-check"><input type="checkbox" id="scBlockNotify"> 熔断时发一封邮件（余额、熔断线、建议切换的上游）</label>
+                <label class="sc-check"><input type="checkbox" id="scBlockNotifyRecover"> 解除熔断时再发一封（充值后余额回到线上）</label>
+              </div>
+              <div class="sc-field">
+                <label for="scBlockRatio">熔断线 = 提醒阈值 × <span id="scBlockRatioHint">50%</span></label>
+                <input id="scBlockRatio" type="range" min="10" max="100" step="5">
+                <div class="sc-hint">比例调小＝只有快到零才拦，调大＝更早拦。估算余额参与时，查不到真实余额的账号按「基准余额 − 网关记录消耗 × 单价」估算。</div>
+              </div>
+              <div class="sc-note" id="scBlockPreview"></div>
+              <div class="sc-inline">
+                <button type="button" class="mini-btn" id="scRestoreGate">恢复已忽略的熔断提示</button>
+                <span class="sc-dim" id="scGateMuteHint"></span>
+              </div>
+            </div>
+            <div class="sc-actions sc-sticky">
+              <button type="button" class="btn btn-primary sc-btn" id="scAlertSave">保存告警 · 日报 · 熔断设置</button>
+              <span class="sc-msg" id="scAlertMsg"></span>
+            </div>
+          </section>
+
+          <!-- WorkBuddy -->
+          <section class="sc-panel" data-sc-panel="workbuddy">
+            <div class="sc-card">
+              <div class="sc-card-title">WorkBuddy 计划任务 <span class="sc-tag warn">仅 Windows 便携包 / 已部署 wb2api 时可用</span></div>
+              <div class="sc-note" id="scWbState">读取中…</div>
+              <div class="sc-checks">
+                <label class="sc-check"><input type="checkbox" id="scWbCheckinOn"> 自动签到（国际版只补签到；CN 账号按下方整点执行）</label>
+                <label class="sc-check"><input type="checkbox" id="scWbTravelOn"> 猫猫旅行（仅 CN 账号）</label>
+                <label class="sc-check"><input type="checkbox" id="scWbActivityOn"> 活跃上报（wb2api 原生；国际版自动覆盖）</label>
+                <label class="sc-check"><input type="checkbox" id="scWbKeepaliveOn"> Token 保活（wb2api 原生）</label>
+              </div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scWbCheckinHours">签到时段（0–23 的整点，逗号分隔）</label>
+                  <input id="scWbCheckinHours" type="text" placeholder="9, 21" spellcheck="false">
+                </div>
+                <div class="sc-field">
+                  <label for="scWbTravelHours">猫猫旅行时段（整点，逗号分隔）</label>
+                  <input id="scWbTravelHours" type="text" placeholder="9, 21" spellcheck="false">
+                </div>
+                <div class="sc-field">
+                  <label for="scWbActivityHours">活跃上报时段（整点，逗号分隔）</label>
+                  <input id="scWbActivityHours" type="text" placeholder="10" spellcheck="false">
+                </div>
+                <div class="sc-field">
+                  <label for="scWbKeepaliveHours">Token 保活时段（整点，逗号分隔）</label>
+                  <input id="scWbKeepaliveHours" type="text" placeholder="22" spellcheck="false">
+                </div>
+              </div>
+              <div class="sc-hint">这里对应 <code>/wb/</code> 面板的「签到计划」，保存到 wb2api 的 <code>config.json</code>；部分项可能要重启 WorkBuddy 面板才生效（保存结果会提示）。<b>账号登录、余额刷新、任务补领、夜猫子、连登兑换、api_key 等更多原生配置</b>请点下方按钮进入 wb2api 面板或 <code>/wb/</code> 管理。国际版只补签到，其它任务不要对国际版强行调用。</div>
+              <div class="sc-actions">
+                <button type="button" class="mini-btn" id="scWbReload">重新读取</button>
+                <button type="button" class="mini-btn sc-btn" id="scWbSave">保存 WorkBuddy 计划</button>
+                <span class="sc-msg" id="scWbMsg"></span>
+              </div>
+              <div class="sc-links" style="margin-top:12px">
+                <a class="mini-btn" href="/wb/" target="_blank" rel="noopener">打开 WorkBuddy 账号池 /wb/</a>
+                <a class="mini-btn" href="/panel/" target="_blank" rel="noopener">打开 wb2api 原生面板 /panel/</a>
+              </div>
+            </div>
+          </section>
+
+          <!-- 运行参数 -->
+          <section class="sc-panel" data-sc-panel="runtime">
+            <div class="sc-card">
+              <div class="sc-card-title">运行参数（保存在 gateway.env） <span class="sc-tag warn">修改后需重启网关</span></div>
+              <div class="sc-note" id="scRuntimeNote">这些参数只在网关启动时读取：在本页保存后，需要关闭 LLM Gateway 窗口并重新运行 start-gateway.bat（Docker：docker compose up -d 重建容器）才会生效；保存本身不会断开当前服务。</div>
+              <div class="sc-grid" id="scRuntimeFields"></div>
+              <div class="sc-actions">
+                <button type="button" class="btn btn-primary sc-btn" id="scRuntimeSave">保存运行参数</button>
+                <button type="button" class="btn btn-ghost sc-btn" id="scRuntimeReload">放弃修改并重新读取</button>
+                <span class="sc-msg" id="scRuntimeMsg"></span>
+              </div>
+              <div class="sc-hint">保存前会自动把原 gateway.env 备份到 data\settings-backups\（只保留最近 20 份）；文件里的注释、空行和其它配置（如 TARGETS、SECRET_FILE）原样保留。TARGETS、SECRET_FILE、DATA_DIR、USAGE_DATA_DIR 等敏感 / 部署项不在本页开放修改。</div>
+            </div>
+          </section>
+
+          <!-- 关于与数据 -->
+          <section class="sc-panel" data-sc-panel="about">
+            <div class="sc-card">
+              <div class="sc-card-title">本机网关信息</div>
+              <div class="sc-kv"><span>版本</span><b id="scAboutVersion">—</b></div>
+              <div class="sc-kv"><span>访问地址</span><b id="scAboutOrigin">—</b></div>
+              <div class="sc-kv"><span>Node 运行时</span><b id="scAboutNode">—</b></div>
+              <div class="sc-hint" style="margin-top:10px">提示：网关默认无鉴权，只适合本机或可信内网使用，不要把 8999 端口直接映射到公网。</div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">用量面板显示偏好</div>
+              <div class="sc-grid">
+                <div class="sc-field">
+                  <label for="scUsageInterval">自动刷新间隔（秒，≥10）</label>
+                  <input id="scUsageInterval" type="number" min="10" step="10">
+                  <div class="sc-hint">用量面板查询各平台余额 / 用量的间隔，默认 300 秒。</div>
+                </div>
+                <div class="sc-field">
+                  <label for="scUsageCompact">紧凑排版</label>
+                  <select id="scUsageCompact">
+                    <option value="no">标准卡片</option>
+                    <option value="yes">紧凑（一屏多放几个）</option>
+                  </select>
+                </div>
+                <div class="sc-field">
+                  <label for="scUsageAutoRefresh">自动刷新</label>
+                  <select id="scUsageAutoRefresh">
+                    <option value="yes">开启：按上面的间隔自动刷新余额与用量</option>
+                    <option value="no">关闭：只手动刷新（/usage/ 工具栏的手动刷新仍可用）</option>
+                  </select>
+                </div>
+              </div>
+              <div class="sc-actions">
+                <button type="button" class="mini-btn" id="scUsageSave">保存用量面板偏好</button>
+                <span class="sc-msg" id="scUsageMsg"></span>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">账号凭据导出 · 同步令牌（syncToken）</div>
+              <div class="sc-state" id="scSyncState">读取中…</div>
+              <div class="sc-field">
+                <label for="scSyncToken">同步令牌（只写不读；已保存的令牌不会回显）</label>
+                <input id="scSyncToken" type="text" placeholder="留空＝保持不变；填新值或点「生成随机令牌」后保存" spellcheck="false" autocomplete="off">
+                <div class="sc-hint">用途：安卓客户端等外部工具导出账号凭据时调用 <code>/usage/api/accounts/export?token=你的令牌</code> 或请求头 <code>X-Sync-Token</code>。未设置时导出一律 403；设置错误返回 401。令牌加密保存在 data\usage\config.json。<b>生成后请先复制保存再点保存</b>，之后页面不再显示它；泄露后请重新生成。网关本身无鉴权，只适合本机/可信内网。</div>
+              </div>
+              <div class="sc-actions">
+                <button type="button" class="mini-btn" id="scSyncGen">生成随机令牌</button>
+                <button type="button" class="mini-btn sc-btn" id="scSyncSave">保存同步令牌</button>
+                <button type="button" class="mini-btn" id="scSyncClear">清除已保存令牌</button>
+                <span class="sc-msg" id="scSyncMsg"></span>
+              </div>
+            </div>
+            <div class="sc-card">
+              <div class="sc-card-title">相关入口（新标签页打开）</div>
+              <div class="sc-links">
+                <a class="mini-btn" href="/usage/" target="_blank" rel="noopener">用量面板 /usage/</a>
+                <a class="mini-btn" href="/wb/" target="_blank" rel="noopener">WorkBuddy 账号池 /wb/</a>
+                <a class="mini-btn" href="/panel/" target="_blank" rel="noopener">wb2api 原生面板 /panel/</a>
+                <a class="mini-btn" href="/__diag" target="_blank" rel="noopener">自检诊断 /__diag</a>
+              </div>
+              <div class="sc-hint" style="margin-top:10px">API Key 与邮箱授权码加密落盘：配置了 SECRET_FILE 时用该密钥，否则自动使用本机密钥 data\.secret.key。请把 data\ 目录（含 .secret.key）一起备份；丢失密钥后已加密的 API Key 与邮箱授权码将无法解开。</div>
+            </div>
+          </section>
+
+        </div>
       </div>
     </div>
   </div>
@@ -1798,12 +2286,12 @@ http://127.0.0.1:8002'></textarea>
     return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / a.length);
   };
 
-  function toast(msg, ms) {
+  function showToast(msg, ms) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove('show'), ms || 2600);
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove('show'), ms || 2600);
   }
 
   function log(msg, kind) {
@@ -2363,23 +2851,23 @@ http://127.0.0.1:8002'></textarea>
     if (state.running) return;
 
     const cfg = readConfig();
-    if (!cfg.url) { toast('请填写 API 地址'); ui.apiUrl.focus(); return; }
-    if (!/^https?:\/\//i.test(cfg.url)) { toast('API 地址需以 http:// 或 https:// 开头'); return; }
-    if (!cfg.model) { toast('请填写模型名称'); ui.model.focus(); return; }
+    if (!cfg.url) { showToast('请填写 API 地址'); ui.apiUrl.focus(); return; }
+    if (!/^https?:\/\//i.test(cfg.url)) { showToast('API 地址需以 http:// 或 https:// 开头'); return; }
+    if (!cfg.model) { showToast('请填写模型名称'); ui.model.focus(); return; }
     if (location.protocol === 'https:' && cfg.url.indexOf('http://') === 0) {
-      toast('HTTPS 页面无法请求 HTTP 接口（混合内容限制）');
+      showToast('HTTPS 页面无法请求 HTTP 接口（混合内容限制）');
     }
 
     // 按上下文窗口分配预算，避免服务端返回 exceed_context_size_error
     const plan = planBudget(cfg);
     if (plan.error) {
-      toast(plan.error, 5000);
+      showToast(plan.error, 5000);
       log(plan.error, 'err');
       return;
     }
     if (plan.adjusted) {
       ui.maxTokens.value = String(plan.maxOut);
-      toast('已按上下文窗口把生成上限调整为 ' + plan.maxOut + ' tokens', 3600);
+      showToast('已按上下文窗口把生成上限调整为 ' + plan.maxOut + ' tokens', 3600);
       log('生成上限由 ' + cfg.maxTokens + ' 自动下调为 ' + plan.maxOut + '（n_ctx ' + cfg.ctx + '）', 'warn');
     }
     cfg.maxTokens = plan.maxOut;
@@ -2767,7 +3255,7 @@ http://127.0.0.1:8002'></textarea>
 
     const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
     downloadBlob(blob, 'llm-benchmark-' + stamp() + '.html');
-    toast('HTML 报告已导出');
+    showToast('HTML 报告已导出');
     log('报告已导出（HTML）', 'ok');
   }
 
@@ -2775,12 +3263,12 @@ http://127.0.0.1:8002'></textarea>
     const hasLib = typeof html2canvas !== 'undefined' &&
       window.jspdf && typeof window.jspdf.jsPDF === 'function';
     if (!hasLib) {
-      toast('PDF 组件未加载，已切换为打印（可在打印对话框另存为 PDF）');
+      showToast('PDF 组件未加载，已切换为打印（可在打印对话框另存为 PDF）');
       window.print();
       return;
     }
 
-    toast('正在生成 PDF…');
+    showToast('正在生成 PDF…');
     const holder = document.createElement('div');
     holder.style.cssText = 'position:fixed;left:0;top:0;width:760px;z-index:-1;pointer-events:none;background:#fff;';
     const el = buildReportElement(true);
@@ -2853,11 +3341,11 @@ http://127.0.0.1:8002'></textarea>
       });
 
       pdf.save('llm-benchmark-' + stamp() + '.pdf');
-      toast('PDF 已导出（' + slices.length + ' 页）');
+      showToast('PDF 已导出（' + slices.length + ' 页）');
       log('报告已导出（PDF，' + slices.length + ' 页）', 'ok');
     } catch (e) {
       console.error(e);
-      toast('PDF 生成失败：' + e.message);
+      showToast('PDF 生成失败：' + e.message);
       log('PDF 导出失败：' + e.message, 'err');
     } finally {
       holder.remove();
@@ -2882,7 +3370,7 @@ http://127.0.0.1:8002'></textarea>
 
   function openExportMenu() {
     const okList = state.results.filter((r) => r.ok);
-    if (!okList.length) { toast('暂无有效测试数据'); return; }
+    if (!okList.length) { showToast('暂无有效测试数据'); return; }
     const choice = window.confirm(
       '选择导出格式：\n\n' +
       '确定 → PDF（适合存档、打印、发群）\n' +
@@ -2987,9 +3475,23 @@ http://127.0.0.1:8002'></textarea>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  // v22.3.0：监控/设置所在的这段 IIFE 原本没有自己的 toast，只靠第一段的同名函数——
+  // 跨 IIFE 取不到，实际会落到全局 <div id="toast"> 上并在调用时抛 "toast is not a function"。
+  // 这里补一个本作用域的提示函数，并兼容旧调用 showToast(msg, 'err', 4000) 与 showToast(msg, 4000) 两种写法。
+  function showToast(msg, ms, maybeMs) {
+    const t = $('toast');
+    if (!t) return;
+    const delay = typeof ms === 'number' ? ms : (typeof maybeMs === 'number' ? maybeMs : 2600);
+    t.textContent = String(msg == null ? '' : msg);
+    t.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove('show'), delay);
+  }
   const S = { mon: null, reqs: [], pts: [], es: null, chart: null, inflight: 0, todayCount: null, liveTrail: new Map(), expanded: new Set(), fb: new Set() };
   const liveNodes = new Map();   // id → DOM 节点与缓存，用于增量更新
   let ups = [];
+  // v22.3.0：上游列表版本号，防止保存前发出的旧轮询响应在保存成功后回来覆盖本地 ups。
+  let upsEpoch = 0;
   let editing = null;
   const MF = { status: 'all', up: '', model: '', sort: 'time', priv: 'off' };
 
@@ -3030,12 +3532,82 @@ http://127.0.0.1:8002'></textarea>
       models: 'step-3.7-flash / step-5-preview',
       note: '订阅制 Step Plan 需改用 https://api.stepfun.com/step_plan/v1',
     },
+    siliconflow: {
+      name: 'siliconflow', url: 'https://api.siliconflow.cn/v1',
+      models: 'DeepSeek-V4 / GLM-5.3 / Qwen3.7 / Kimi-K3 等托管模型',
+      note: '硅基流动国内站；国际站请自行改为 api.siliconflow.com',
+    },
+    tokenhub: {
+      name: 'tokenhub', url: 'https://api.hunyuan.cloud.tencent.com/v1',
+      models: 'hy4-preview / hunyuan 系列',
+      note: '腾讯云混元 OpenAI 兼容地址；TokenHub 的 SecretId/SecretKey 用量查询与 API Key 上游是两套凭据，按平台控制台签发方式填写',
+    },
+    volcengine: {
+      name: 'volcengine', url: 'https://ark.cn-beijing.volces.com/api/v3',
+      models: 'doubao-seed 系列（以方舟控制台模型 ID / 接入点为准）',
+      note: '火山方舟；模型名需填控制台的模型 ID 或推理接入点 ID',
+    },
+    qianfan: {
+      name: 'qianfan', url: 'https://qianfan.baidubce.com/v2',
+      models: 'ERNIE / 千帆托管模型（以 /v2/models 实测为准）',
+      note: '百度千帆 V2 OpenAI 兼容接口',
+    },
+    spark: {
+      name: 'spark', url: 'https://spark-api-open.xf-yun.com/v1',
+      models: 'generalv3.5 等（实际模型名以控制台为准）',
+      note: '讯飞星火 OpenAI 兼容接口',
+    },
+    openai: {
+      name: 'openai', url: 'https://api.openai.com/v1',
+      models: 'GPT 系列（以 /v1/models 实测为准）',
+      note: 'OpenAI 官方接口；国内网络通常需要走全局代理，或改用 compatible 中转地址',
+    },
+    gemini: {
+      name: 'gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      models: 'Gemini 系列（OpenAI 兼容层，以 /models 实测为准）',
+      note: 'Google Gemini 的 OpenAI 兼容端点；网关上游只接 OpenAI 兼容格式，不要填原生 v1beta 根地址',
+    },
+    xai: {
+      name: 'xai', url: 'https://api.grok.com/v1',
+      models: 'Grok 系列（以 /v1/models 实测为准）',
+      note: 'xAI 默认地址（与用量面板预设一致）；如平台调整域名请以官方控制台为准',
+    },
+    mistral: {
+      name: 'mistral', url: 'https://api.mistral.ai/v1',
+      models: 'Mistral / Codestral / Pixtral 等',
+      note: 'Mistral 官方 OpenAI 兼容接口',
+    },
+    groq: {
+      name: 'groq', url: 'https://api.groq.com/openai/v1',
+      models: 'Llama / Qwen / Kimi 等 Groq 托管模型',
+      note: 'Groq 官方 OpenAI 兼容地址（路径含 /openai/v1）',
+    },
+    openrouter: {
+      name: 'openrouter', url: 'https://openrouter.ai/api/v1',
+      models: '含 tencent/hy4-preview 等聚合模型',
+      note: 'OpenRouter 聚合接口；余额查询与上游 Key 共用同一个 Key',
+    },
+    novita: {
+      name: 'novita', url: 'https://api.novita.ai/v3/openai',
+      models: '以 /v3/openai/models 实测为准',
+      note: 'Novita AI 的 OpenAI 兼容地址为 /v3/openai',
+    },
     local: {
       name: 'local', url: 'http://127.0.0.1:8000',
       models: '按实际部署的模型填写',
       note: '',
     },
   };
+  // 说明：Anthropic 原生 Messages 接口不是 OpenAI 兼容上游，网关的协议转译只负责「入站」；
+  // 不能把原生 Anthropic 地址当上游填。需要走 Claude 时请填支持 OpenAI 兼容协议的官方/第三方地址。
+  // v22.3.0：上游厂商下拉与批量预设统一从 VENDORS 生成，新增平台不会再出现“后端有、下拉没有”。
+  (function fillVendorPresets() {
+    const sel = $('upPreset');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">自定义</option>' + Object.keys(VENDORS).map((k) =>
+      '<option value="' + esc(k) + '">' + esc(VENDORS[k].name === k ? k : VENDORS[k].name + '（' + k + '）') + '</option>'
+    ).join('');
+  })();
   let sigUp = '';
   let sigModel = '';
 
@@ -3239,15 +3811,15 @@ http://127.0.0.1:8002'></textarea>
       const r = await fetch('/usage/api/import-upstreams', { method: 'POST' });
       const j = await r.json();
       if (j.added && j.added.length) {
-        toast('已导入 ' + j.added.length + ' 个账号');
+        showToast('已导入 ' + j.added.length + ' 个账号');
         usageLoading = false;
         await loadBalances();
       } else {
         const why = (j.skipped || []).map((x) => x.name + '：' + x.why).join('；');
-        toast(why || '没有可导入的云端上游', 'err', 5000);
+        showToast(why || '没有可导入的云端上游', 'err', 5000);
       }
     } catch (e) {
-      toast('导入失败：' + e.message, 'err');
+      showToast('导入失败：' + e.message, 'err');
     } finally {
       btn.disabled = false;
       btn.textContent = '从上游导入';
@@ -3357,8 +3929,8 @@ http://127.0.0.1:8002'></textarea>
 
   function usageCall(name, arg) {
     const w = usageWin();
-    if (!w) { toast('面板还在加载，稍后再试', 'err', 2500); return; }
-    try { w.__usage[name](arg); } catch (e) { toast('操作失败：' + e.message, 'err', 3000); }
+    if (!w) { showToast('面板还在加载，稍后再试', 'err', 2500); return; }
+    try { w.__usage[name](arg); } catch (e) { showToast('操作失败：' + e.message, 'err', 3000); }
   }
 
   window.addEventListener('message', (ev) => {
@@ -3386,7 +3958,7 @@ http://127.0.0.1:8002'></textarea>
   if ($('ubRefresh')) {
     $('ubRefresh').addEventListener('click', () => usageCall('refreshAll'));
     $('ubAdd').addEventListener('click', () => usageCall('add'));
-    $('ubSettings').addEventListener('click', () => usageCall('openSettings'));
+    $('ubSettings').addEventListener('click', () => openSettingsCenter('alert'));
     $('ubAuto').addEventListener('change', (e) => usageCall('setAuto', e.target.checked));
   }
 
@@ -3994,20 +4566,24 @@ http://127.0.0.1:8002'></textarea>
     $('grpHint').textContent = list.length + ' 条样本 · ' + tag;
   }
 
-  function renderUp(j) {
+  function renderUp(j, epoch) {
     const list = j.upstreams || [];
-    ups = list.map((u) => ({
-      name: u.name,
-      key: u.key || '',
-      kind: u.kind || 'local',
-      limit: u.limit || null,
-      gate: u.gate || null,
-      failover: u.failover || null,
-      proxy: u.proxy || 'default',
-      proxyUrl: u.proxyUrl || '',
-      candidates: (u.candidates || []).map((c) => ({ url: c.url, alive: c.alive, latency: c.latency })),
-    }));
-    if (typeof updateProxyBanner === 'function') updateProxyBanner();
+    if (epoch === undefined || epoch === upsEpoch) {
+      ups = list.map((u) => ({
+        name: u.name,
+        key: u.key || '',
+        kind: u.kind || 'local',
+        limit: u.limit || null,
+        gate: u.gate || null,
+        failover: u.failover || null,
+        proxy: u.proxy || 'default',
+        proxyUrl: u.proxyUrl || '',
+        candidates: (u.candidates || []).map((c) => ({ url: c.url, alive: c.alive, latency: c.latency })),
+      }));
+      // v22.3.0：轮询拿到最新上游后同步刷新设置中心里的列表（旧版打开设置时若 ups 未就绪会一直停在“读取中”）。
+      if (typeof SC !== 'undefined' && SC.open) scRenderUps();
+      if (typeof updateProxyBanner === 'function') updateProxyBanner();
+    }
     if (!list.length) { $('monUpstreams').innerHTML = '<div class="empty">未配置上游，点右上角添加</div>'; return; }
 
     const stat = {};
@@ -4318,6 +4894,8 @@ http://127.0.0.1:8002'></textarea>
     $('bulkDo').disabled = true;
     $('bulkDo').textContent = '导入';
     bulkRows = [];
+    if ($('bulkProxy')) $('bulkProxy').value = 'default';
+    if ($('bulkProxyUrl')) $('bulkProxyUrl').value = '';
     $('bulkModal').classList.add('show');
     setTimeout(() => $('bulkText').focus(), 60);
   }
@@ -4461,6 +5039,9 @@ http://127.0.0.1:8002'></textarea>
   async function doBulkImport() {
     const rows = bulkRows.filter((r) => r.status === 'new' || r.status === 'over');
     if (!rows.length) return;
+    const bulkProxy = $('bulkProxy') ? $('bulkProxy').value : 'default';
+    const bulkProxyUrl = $('bulkProxyUrl') ? $('bulkProxyUrl').value.trim() : '';
+    if (bulkProxy === 'custom' && !bulkProxyUrl) return alert('选择「自定义代理」时需要填写自定义代理地址');
 
     const list = ups.map((u) => ({
       name: u.name,
@@ -4482,6 +5063,8 @@ http://127.0.0.1:8002'></textarea>
           : { concurrent: 2, rpm: 0 }),
       };
       if (r.key) item.key = r.key;
+      item.proxy = bulkProxy;
+      item.proxyUrl = bulkProxy === 'custom' ? bulkProxyUrl : '';
       const i = list.findIndex((u) => u.name === r.name);
       if (i >= 0) list[i] = Object.assign({}, list[i], item);
       else list.push(item);
@@ -4490,8 +5073,8 @@ http://127.0.0.1:8002'></textarea>
     try {
       await submitUps(list);
       closeBulk();
-      await poll();
-      toast('已导入 ' + rows.length + ' 条');
+      await refreshUpsNow().catch(() => {});
+      showToast('已导入 ' + rows.length + ' 条');
     } catch (e) {
       alert(e.message);
     }
@@ -4573,6 +5156,8 @@ http://127.0.0.1:8002'></textarea>
   function closeUpModal() {
     $('upModal').classList.remove('show');
     editing = null;
+    // v22.2.0：从设置中心点「编辑」进来的，关掉上游弹窗后回到设置中心的「上游与模型」
+    if (typeof scAfterUpModal === 'function') scAfterUpModal();
   }
 
   async function submitUps(list) {
@@ -4612,6 +5197,10 @@ http://127.0.0.1:8002'></textarea>
       kind: u.kind || 'local',
       limit: u.limit || undefined,
       failover: u.failover || null,
+      // v22.3.0 修复：重建完整列表时必须保留每条上游自己的出口；旧代码漏了这两行，
+      // 导致每保存一个上游，其它所有上游都被后端归一成 default。
+      proxy: u.proxy || 'default',
+      proxyUrl: u.proxyUrl || '',
     }));
 
     const foTo = $('upFoTo').value;
@@ -4625,8 +5214,10 @@ http://127.0.0.1:8002'></textarea>
     if (foTo) item.failover = { enabled: foOn, to: foTo, model: foModel };
     const upProxy = $('upProxy') ? $('upProxy').value : 'default';
     const upProxyUrl = $('upProxyUrl') ? $('upProxyUrl').value.trim() : '';
+    if (upProxy === 'custom' && !upProxyUrl) return alert('选择「自定义代理」时需要填写自定义代理地址（例如 http://127.0.0.1:7897）；只填 Clash 订阅链接无效');
     item.proxy = upProxy;
-    if (upProxy === 'custom' && upProxyUrl) item.proxyUrl = upProxyUrl;
+    // 非 custom 模式清掉旧 proxyUrl，避免保存了不再使用的地址（可能含凭据）。
+    item.proxyUrl = upProxy === 'custom' ? upProxyUrl : '';
 
     const idx = list.findIndex((u) => u.name === editing);
     if (idx >= 0) {
@@ -4644,7 +5235,7 @@ http://127.0.0.1:8002'></textarea>
     try {
       await submitUps(list);
       closeUpModal();
-      poll();
+      await refreshUpsNow().catch(() => {});
     } catch (e) {
       alert(e.message);
     }
@@ -4666,7 +5257,7 @@ http://127.0.0.1:8002'></textarea>
     try {
       await submitUps(list);
       closeUpModal();
-      poll();
+      await refreshUpsNow().catch(() => {});
     } catch (e) {
       alert(e.message);
     }
@@ -4790,9 +5381,9 @@ http://127.0.0.1:8002'></textarea>
   $('reqCopy').addEventListener('click', () => {
     const txt = $('reqModalBody').innerText || '';
     if (navigator.clipboard && txt) {
-      navigator.clipboard.writeText(txt).then(() => toast('已复制', 'ok')).catch(() => toast('复制失败', 'err'));
+      navigator.clipboard.writeText(txt).then(() => showToast('已复制', 'ok')).catch(() => showToast('复制失败', 'err'));
     } else {
-      toast('当前浏览器不支持复制', 'err');
+      showToast('当前浏览器不支持复制', 'err');
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -4805,7 +5396,11 @@ http://127.0.0.1:8002'></textarea>
   $('upDelete').addEventListener('click', deleteUp);
   $('upModal').addEventListener('click', (e) => { if (e.target === $('upModal')) closeUpModal(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('upModal').classList.contains('show')) closeUpModal();
+    if (e.key === 'Escape' && $('upModal').classList.contains('show')) {
+      // 阻止同一事件继续触发设置中心的 Esc 监听（否则从设置中心编辑上游按 Esc 会两层一起关）
+      e.stopImmediatePropagation();
+      closeUpModal();
+    }
   });
   $('monUpstreams').addEventListener('click', (e) => {
     const b = e.target.closest('.up-edit');
@@ -4814,12 +5409,19 @@ http://127.0.0.1:8002'></textarea>
 
   /* ---- p08/p09：出站代理提示 ---- */
   let proxyState = { enabled: false, scope: 'auto', proxy: '' };
-  const OVERSEAS_HINT_RE = /(openai|gpt|chatgpt|anthropic|claude|gemini|google|aistudio|xai|grok|mistral|groq|openrouter|novita)/i;
-  const OVERSEAS_HOST_RE = /(^|\.)(openai\.com|anthropic\.com|generativelanguage\.googleapis\.com|grok\.com|x\.ai|mistral\.ai|groq\.com|openrouter\.ai|novita\.ai)$/i;
+  // v22.3.0：与后端 proxy-agent.js 的 OVERSEAS_HOST_SUFFIXES 保持一致；只按域名，不再按名字猜。
+  const OVERSEAS_HOSTS = ['openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'claude.com',
+    'generativelanguage.googleapis.com', 'aistudio.google.com', 'gemini.google.com',
+    'grok.com', 'x.ai', 'mistral.ai', 'groq.com', 'openrouter.ai', 'novita.ai',
+    'cohere.com', 'perplexity.ai', 'together.xyz', 'fireworks.ai', 'deepinfra.com',
+    'cerebras.ai', 'sambanova.ai', 'siliconflow.com', 'moonshot.ai', 'minimax.io', 'z.ai'];
   function looksOverseas(name, urls) {
-    if (OVERSEAS_HINT_RE.test(String(name || '').replace(/[\s_-]/g, ''))) return true;
+    // name 参数仅为兼容旧调用保留，故意不参与判断（Fuel_GPT-Plus 之类国内中转曾被误判）。
     for (let i = 0; i < (urls || []).length; i++) {
-      try { if (OVERSEAS_HOST_RE.test(new URL(String(urls[i])).hostname)) return true; } catch (_) { /* ignore */ }
+      try {
+        const h = new URL(String(urls[i])).hostname.toLowerCase();
+        if (OVERSEAS_HOSTS.some((s) => h === s || h.endsWith('.' + s))) return true;
+      } catch (_) { /* ignore */ }
     }
     return false;
   }
@@ -4830,7 +5432,7 @@ http://127.0.0.1:8002'></textarea>
     try { ack = localStorage.getItem('llm-gw-proxy-ack') === '1'; } catch (_) { /* ignore */ }
     const os = (ups || []).filter((u) => looksOverseas(u.name, (u.candidates || []).map((c) => c.url)));
     if (ack || proxyState.enabled || !os.length) { el.style.display = 'none'; return; }
-    $('proxyBannerText').textContent = '提示：检测到海外上游（' + os.map((u) => u.name).join(' / ') + '），但出站代理未开启；若直连不通，请在 gateway.env 设置 OUTBOUND_PROXY 后重启网关。';
+    $('proxyBannerText').textContent = '提示：检测到海外上游（' + os.map((u) => u.name).join(' / ') + '），但出站代理未开启；若直连不通，请点页面右上角「设置 → 出站代理」开启（保存即生效）。';
     el.style.display = 'flex';
   }
   try {
@@ -4843,9 +5445,20 @@ http://127.0.0.1:8002'></textarea>
 
   /* ---- data ---- */
   let polling = false;
+  /** 保存上游后立刻取一份最新列表；同时推进版本号，使保存前发出的旧轮询响应失效。 */
+  async function refreshUpsNow() {
+    upsEpoch += 1;
+    const mine = upsEpoch;
+    const r = await fetch('/__monitor/ping', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (mine === upsEpoch) renderUp(j, mine);
+    return j;
+  }
   async function poll() {
     if (polling) return;             // 手机网络慢时避免轮询叠加
     polling = true;
+    const reqEpoch = upsEpoch;
     let j = null;
     let timer = null;
     try {
@@ -4871,7 +5484,7 @@ http://127.0.0.1:8002'></textarea>
       S.inflight = j.inflight || 0;
       S.secret = j.secret || 'none';
       if (typeof j.today === 'number') S.todayCount = j.today;
-      renderUp(j);
+      renderUp(j, reqEpoch);
       renderSlots();
       renderSummary(j);
       renderOverviewStats();
@@ -4916,6 +5529,978 @@ http://127.0.0.1:8002'></textarea>
     };
     S.es.onerror = () => { $('monHint').textContent = '推送重连中…'; };
   }
+
+  /* ============================================================
+   * v22.2.0 设置中心
+   * ------------------------------------------------------------
+   * 顶部齿轮 → 大弹窗：出站代理 / 上游与模型 / 告警·日报·熔断 / 运行参数 / 关于与数据。
+   * 数据来源：
+   *   - GET/POST /__monitor/settings  读写 gateway.env 白名单项（代理两项热生效）
+   *   - GET /usage/api/bootstrap     读取告警、用量面板偏好（授权码只返回掩码）
+   *   - POST /usage/api/alert 等     复用现有告警接口，不重复造存储
+   *   - /__monitor/ping、/__monitor/upstreams  上游列表与保存（复用现有上游弹窗）
+   * 安全：本模块不渲染、不回显任何 API Key 或邮箱授权码；代理地址里的账号密码只显示掩码。
+   * ============================================================ */
+  const SC = {
+    open: false,
+    tab: 'proxy',
+    data: null,
+    alert: null,
+    settings: null,
+    versions: null,
+    alertReady: false,
+    clearProxy: false,
+    reopenAfterUp: false,
+    clashGroups: null,
+    clashLoaded: false,
+    wbLoaded: false,
+    upSaving: false,
+  };
+  const SC_TABS = ['proxy', 'upstreams', 'alert', 'workbuddy', 'runtime', 'about'];
+  const SC_RUNTIME_NOTE = '这些参数只在网关启动时读取：在本页保存后，需要关闭 LLM Gateway 窗口并重新运行 start-gateway.bat（Docker：docker compose up -d 重建容器）才会生效；保存本身不会断开当前服务。';
+
+  async function scFetchJson(url, opts) {
+    const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts || {}));
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* 非 JSON 响应 */ }
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+
+  function scSetMsg(id, text, kind) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'sc-msg' + (kind ? ' ' + kind : '');
+  }
+
+  /** 代理地址脱敏：保留协议 / 主机 / 端口与路径、查询参数的结构，账号密码、路径每一段、参数值都换成 ***。
+   *  旧实现只显示 scheme://host，用户无法确认完整地址是否保存成功；v22.3.0 起与后端 maskProxyUrl 保持一致。 */
+  function scMaskProxyUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      const u = new URL(s);
+      const segs = String(u.pathname || '/').split('/').filter(Boolean);
+      let suffix = segs.map(() => '/***').join('');
+      if (u.search) {
+        const keys = [];
+        u.searchParams.forEach((_v, k) => { keys.push(k); });
+        suffix += keys.length ? '?' + keys.map((k) => encodeURIComponent(k) + '=***').join('&') : '?***';
+      }
+      if (u.hash) suffix += '#***';
+      return u.protocol + '//' + ((u.username || u.password) ? '***@' : '') + u.host + suffix;
+    } catch (e) { return '(地址格式无效)'; }
+  }
+
+  function scProxyModeLabel(mode) {
+    return mode === 'direct' ? '强制直连' : mode === 'custom' ? '自定义代理'
+      : mode === 'global' ? '强制走全局代理' : '跟随默认策略';
+  }
+
+  function scFieldLabel(key) {
+    const list = (SC.data && SC.data.fields) || [];
+    const f = list.find((x) => x.key === key);
+    return f ? f.label : key;
+  }
+
+  /* ---------------- 出站代理 ---------------- */
+  function scRenderProxy() {
+    const d = SC.data || {};
+    const f = {};
+    (d.fields || []).forEach((x) => { f[x.key] = x; });
+    const px = f.OUTBOUND_PROXY || {};
+    const scope = f.OUTBOUND_PROXY_SCOPE || {};
+    const rt = d.proxyRuntime || {};
+    const stateEl = $('scProxyState');
+    if (rt.invalid) {
+      stateEl.innerHTML = '<b class="sc-bad">代理地址无效</b>：当前按直连处理，请重新填写并保存。' +
+        (rt.error ? '<div class="sc-hint">' + esc(rt.error) + '</div>' : '');
+    } else if (rt.enabled) {
+      stateEl.innerHTML = '<b class="sc-ok">代理已加载</b>：<code>' + esc(rt.displayFull || rt.display || '') + '</code> · 策略 <code>' + esc(scope.value || 'auto') + '</code> <span class="sc-dim">（地址已解析；能否真正连通用「测试出站代理」确认）</span>';
+    } else {
+      stateEl.innerHTML = '<b>当前直连</b>：未启用全局出站代理。';
+    }
+    $('scProxySaved').innerHTML = px.hasValue
+      ? '已保存的地址：<code>' + esc(px.value || '') + '</code>' + (px.hasCredentials ? ' <span class="sc-tag warn">含账号密码 · 只显示掩码</span>' : '') + (px.invalid ? ' <span class="sc-tag warn">格式无效</span>' : '') + (px.looksLikeSubscription && !px.invalid && !rt.invalid ? ' <span class="sc-tag warn">含路径/参数：若是 Clash 订阅链接不能当代理用</span>' : '')
+      : '<span class="sc-dim">尚未设置全局代理（全部直连）</span>';
+    $('scProxyInput').value = '';
+    SC.clearProxy = false;
+    $('scProxyClear').classList.remove('active');
+    $('scProxyScope').value = scope.value || 'auto';
+    scSetMsg('scProxyMsg', '', '');
+    scSetMsg('scProxyTestMsg', '', '');
+    scRenderUps();
+  }
+
+  async function scProxyTestCall(proxyUrl) {
+    let r;
+    try {
+      r = await fetch('/__monitor/proxy/test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(proxyUrl ? { proxyUrl: proxyUrl } : {}),
+      });
+    } catch (e) { return { ok: false, error: '请求失败：' + e.message }; }
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* ignore */ }
+    if (!r.ok) return Object.assign({ ok: false, error: j.error || ('HTTP ' + r.status) }, j);
+    return j;
+  }
+
+  async function scTestProxy(btn) {
+    const input = $('scProxyInput').value.trim();
+    if (input.indexOf('***') >= 0) { scSetMsg('scProxyTestMsg', '测试需要填写完整地址（*** 是掩码，不能提交）', 'bad'); return; }
+    scSetMsg('scProxyTestMsg', '正在通过代理做隧道握手测试（未保存的输入也会临时测试，不落盘）…', '');
+    btn.disabled = true;
+    try {
+      const j = await scProxyTestCall(input);
+      if (j.ok) scSetMsg('scProxyTestMsg', '✓ 隧道握手成功：' + (j.target || '') + '，' + j.ms + 'ms', 'ok');
+      else scSetMsg('scProxyTestMsg', '✕ 连通性测试失败：' + (j.error || '未知原因'), 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scSaveProxy(btn) {
+    const input = $('scProxyInput').value.trim();
+    const values = {};
+    if (SC.clearProxy) values.OUTBOUND_PROXY = '';
+    else if (input) values.OUTBOUND_PROXY = input;
+    values.OUTBOUND_PROXY_SCOPE = $('scProxyScope').value;
+    btn.disabled = true;
+    scSetMsg('scProxyMsg', '正在保存并应用…', '');
+    try {
+      const r = await scFetchJson('/__monitor/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ values }),
+      });
+      SC.data = Object.assign({}, r.state || {}, { proxyRuntime: r.proxyRuntime || null });
+      scRenderProxy();
+      const rt = r.proxyRuntime || {};
+      let testNote = '';
+      if (r.changed && r.changed.length && rt.enabled && !rt.invalid) {
+        // 保存后真实拨测一次：不再仅凭“URL 能解析”就向用户宣称代理可用。
+        scSetMsg('scProxyMsg', '已保存并加载，正在测试实际连通性…', '');
+        const tr = await scProxyTestCall('');
+        if (tr.ok) testNote = '；连通性测试通过（' + (tr.target || '') + '，' + tr.ms + 'ms）';
+        else testNote = '；但连通性测试失败：' + (tr.error || '未知原因') + '。设置已保存，请检查代理端口 / 客户端是否运行。';
+      }
+      if (!r.changed || !r.changed.length) {
+        scSetMsg('scProxyMsg', '没有变化，无需保存。', '');
+      } else if (rt.invalid) {
+        scSetMsg('scProxyMsg', '地址未通过校验，没有保存：' + (rt.error || '请检查地址'), 'bad');
+      } else if (rt.enabled) {
+        scSetMsg('scProxyMsg', '已保存并立即生效：代理已加载 ' + (rt.displayFull || rt.display || '') + '（策略 ' + ($('scProxyScope').value) + '）' + testNote, testNote.indexOf('失败') >= 0 ? 'bad' : 'ok');
+      } else {
+        scSetMsg('scProxyMsg', '已保存并立即生效：代理已清空，恢复全部直连。', 'ok');
+      }
+      // 同步顶部横幅与各上游出口状态
+      try { proxyState = await scFetchJson('/__monitor/proxy'); updateProxyBanner(); } catch (e) { /* ignore */ }
+      poll();
+    } catch (e) {
+      scSetMsg('scProxyMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  /* ---------------- 上游与模型 ---------------- */
+  function scRenderUps() {
+    const boxes = [$('scUpList'), $('scUpList2')];
+    const list = ups || [];
+    const modes = [['default', '跟随默认策略'], ['direct', '强制直连'], ['global', '强制走全局代理'], ['custom', '自定义代理…']];
+    const html = !list.length
+      ? '<div class="empty">正在读取上游列表…</div>'
+      : list.map((u) => {
+        const mode = u.proxy || 'default';
+        const urlTxt = mode === 'custom' ? (u.proxyUrl ? scMaskProxyUrl(u.proxyUrl) : '（未填写地址）') : '';
+        return '<div class="sc-up">' +
+          '<div class="sc-up-main">' +
+            '<div class="sc-up-name">' + esc(u.name) + '<span class="sc-tag">' + (u.kind === 'cloud' ? '云端' : '本地') + '</span></div>' +
+            '<div class="sc-up-url">' + esc((u.candidates || []).map((c) => c.url).join('  ·  ')) + '</div>' +
+            '<div class="sc-up-meta">API Key ' + (u.key ? '已配置' : '未配置') +
+              ' · ' + ((u.limit && u.limit.concurrent) || '—') + ' 并发' +
+              ' · ' + ((u.limit && u.limit.rpm) ? u.limit.rpm + ' rpm' : 'RPM 不限') +
+              ' · 出口：' + esc(scProxyModeLabel(mode) + (urlTxt ? ' ' + urlTxt : '')) + '</div>' +
+          '</div>' +
+          '<div class="sc-up-side">' +
+            '<select class="sc-up-proxy-sel" data-name="' + esc(u.name) + '"' + (SC.upSaving ? ' disabled' : '') + ' title="直接修改这条上游的出口，立即保存，不影响其它上游">' +
+              modes.map((m) => '<option value="' + m[0] + '"' + (mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') +
+            '</select>' +
+            '<button type="button" class="mini-btn sc-up-edit" data-name="' + esc(u.name) + '">编辑</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    boxes.forEach((b) => { if (b) b.innerHTML = html; });
+  }
+
+  /** 把当前上游列表完整回传（必须保留每条的出口字段，否则后端会把缺省值归一成 default）。 */
+  function scUpsPayload(overrideName, overrideProxy) {
+    return (ups || []).map((u) => ({
+      name: u.name,
+      candidates: (u.candidates || []).map((c) => ({ url: c.url })),
+      kind: u.kind || 'local',
+      limit: u.limit || undefined,
+      failover: u.failover || null,
+      proxy: u.name === overrideName ? overrideProxy : (u.proxy || 'default'),
+      proxyUrl: u.name === overrideName && overrideProxy !== 'custom' ? '' : (u.proxyUrl || ''),
+    }));
+  }
+
+  async function scSaveUpProxy(name, mode) {
+    if (mode === 'custom') { scEditUpstream(name); return; }
+    const before = (ups || []).find((u) => u.name === name);
+    if (!before) return;
+    if (SC.upSaving) { showToast('正在保存上一条出口设置，请稍候…'); scRenderUps(); return; }
+    const prevMode = before.proxy || 'default';
+    const prevUrl = before.proxyUrl || '';
+    // 先乐观更新本地列表并禁用下拉，避免保存期间再次修改时用旧的 ups 覆盖刚保存的另一条上游。
+    SC.upSaving = true;
+    upsEpoch += 1;                 // 保存前已发出的轮询响应作废，防止旧列表把刚保存的出口又盖回去
+    before.proxy = mode;
+    if (mode !== 'custom') before.proxyUrl = '';
+    scRenderUps();
+    try {
+      await submitUps(scUpsPayload(name, mode));
+      await refreshUpsNow();
+      showToast('已保存「' + name + '」的出口：' + scProxyModeLabel(mode));
+    } catch (e) {
+      before.proxy = prevMode;
+      before.proxyUrl = prevUrl;
+      showToast('保存出口失败：' + e.message, 'err', 4000);
+    } finally { SC.upSaving = false; scRenderUps(); }
+  }
+
+  function scEditUpstream(name) {
+    SC.reopenAfterUp = true;
+    $('settingsCenter').classList.remove('show');
+    SC.open = false;
+    openUpModal(name || null);
+  }
+
+  function scAfterUpModal() {
+    if (!SC.reopenAfterUp) return;
+    SC.reopenAfterUp = false;
+    openSettingsCenter('upstreams');
+  }
+
+  /* ---------------- Clash Verge / Clash Meta 控制器 ---------------- */
+  function scFillClashConfig(c) {
+    c = c || { ok: true, configured: false, controllerUrl: '', secretConfigured: false, locks: {}, selected: {} };
+    SC.clash = c;
+    $('scClashUrl').value = c.controllerUrl || '';
+    $('scClashSecret').value = '';
+    $('scClashSecret').placeholder = c.secretConfigured
+      ? (c.secretBroken ? '已保存但无法解密（检查 data\\.secret.key）；请重新输入' : '已保存 Secret，不回显；留空保持不变')
+      : '没有 Secret 可留空';
+    $('scClashClearSecret').checked = false;
+    const locks = c.locks || {};
+    const sel = c.selected || {};
+    const lockNames = Object.keys(locks).filter((g) => locks[g]);
+    if (c.secretBroken) {
+      $('scClashState').innerHTML = '<b class="sc-bad">控制器 Secret 无法解密</b>：data\\.secret.key 可能与保存时不一致，请重新填写 Secret。';
+    } else if (c.configured) {
+      $('scClashState').innerHTML = '<b class="sc-ok">已配置控制器</b>：<code>' + esc(c.controllerUrl || '') + '</code> · Secret ' + (c.secretConfigured ? '已保存（不回显）' : '未设置') +
+        ' · 已锁定 <b>' + lockNames.length + '</b> 个策略组' + (lockNames.length ? '：' + lockNames.map((g) => esc(g) + '→' + esc(sel[g] || '')).join('，') : '');
+    } else {
+      $('scClashState').innerHTML = '<b>尚未配置 Clash 控制器</b>：填写地址与 Secret 后保存，再读取策略组。';
+    }
+    scSetMsg('scClashMsg', '', '');
+  }
+
+  function scRenderClashGroups() {
+    const box = $('scClashGroups');
+    if (!box) return;
+    const gs = SC.clashGroups;
+    if (!Array.isArray(gs)) {
+      box.innerHTML = '<div class="empty">保存控制器后点「读取策略组 / 节点」。</div>';
+      return;
+    }
+    if (!gs.length) {
+      box.innerHTML = '<div class="empty">控制器返回的 /proxies 里没有带可选节点的策略组（all）。请确认 Clash 已加载配置。</div>';
+      return;
+    }
+    box.innerHTML = gs.map((g) => {
+      const tag = g.canLock
+        ? (g.locked ? '<span class="sc-tag locked">已锁定</span>' : '<span class="sc-tag">Selector · 可手动选择</span>')
+        : '<span class="sc-tag auto">' + esc(g.type || 'Auto') + ' · 自动策略组</span>';
+      let row;
+      if (g.canLock) {
+        row = '<div class="sc-clash-row">' +
+          '<select data-clash-select="' + esc(g.name) + '" aria-label="' + esc(g.name) + ' 的线路">' +
+            g.all.map((n) => '<option value="' + esc(n) + '"' + (n === g.now ? ' selected' : '') + '>' + esc(n) + '</option>').join('') +
+          '</select>' +
+          '<button type="button" class="mini-btn" data-clash-lock="' + esc(g.name) + '" data-clash-enable="' + (g.locked ? '0' : '1') + '">' + (g.locked ? '解除锁定' : '锁定当前线路') + '</button>' +
+        '</div>' +
+          '<div class="sc-hint">当前选中：<b>' + esc(g.now || '—') + '</b>' +
+            (g.locked ? ' · 锁定目标：<b>' + esc(g.lockedName || g.now || '—') + '</b>（每 15 秒核对，被切走自动恢复；解锁后不再干预）' : ' · 未锁定：可随时在 Clash 面板或这里切换') +
+          '</div>';
+      } else {
+        row = '<div class="sc-clash-row"><span class="sc-dim">当前由 Clash 自动选择：' + esc(g.now || '—') + '；共 ' + g.all.length + ' 个候选，不能手动锁定。</span></div>';
+      }
+      return '<div class="sc-clash-group">' +
+        '<div class="sc-clash-head"><span class="sc-clash-name">' + esc(g.name) + '</span>' + tag + '</div>' +
+        row +
+      '</div>';
+    }).join('');
+  }
+
+  async function scLoadClashProxies(btn, quiet) {
+    if (!quiet) scSetMsg('scClashMsg', '正在向 Clash 控制器读取策略组…', '');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await scFetchJson('/__monitor/clash/proxies');
+      SC.clashGroups = r.groups || [];
+      scRenderClashGroups();
+      const usable = SC.clashGroups.filter((g) => g.canLock).length;
+      if (!quiet) scSetMsg('scClashMsg', '已读取 ' + SC.clashGroups.length + ' 个策略组，其中 ' + usable + ' 个 Selector 可手动选择/锁定。', 'ok');
+      return true;
+    } catch (e) {
+      SC.clashGroups = null;
+      scRenderClashGroups();
+      scSetMsg('scClashMsg', '读取策略组失败：' + e.message, 'bad');
+      return false;
+    } finally { if (btn) btn.disabled = false; }
+  }
+
+  async function scSaveClashConfig(btn) {
+    const payload = { controllerUrl: $('scClashUrl').value.trim() };
+    if ($('scClashClearSecret').checked) payload.clearSecret = true;
+    else if ($('scClashSecret').value.trim()) payload.secret = $('scClashSecret').value.trim();
+    btn.disabled = true;
+    scSetMsg('scClashMsg', '正在保存控制器配置…', '');
+    try {
+      const r = await scFetchJson('/__monitor/clash/config', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      scFillClashConfig(r);
+      if (r.configured) {
+        scSetMsg('scClashMsg', '控制器配置已保存' + (payload.secret ? '（Secret 已加密保存，不回显）' : '') + '，正在读取策略组…', 'ok');
+        await scLoadClashProxies(null, true);
+        if (SC.clashGroups) scSetMsg('scClashMsg', '控制器配置已保存并连接成功：共 ' + SC.clashGroups.length + ' 个策略组，' + SC.clashGroups.filter((g) => g.canLock).length + ' 个可手动选择/锁定。', 'ok');
+      } else {
+        SC.clashGroups = null; scRenderClashGroups();
+        scSetMsg('scClashMsg', '已清空控制器地址。', 'ok');
+      }
+    } catch (e) {
+      scSetMsg('scClashMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scSelectClashNode(group, name, el) {
+    if (el) el.disabled = true;
+    scSetMsg('scClashMsg', '正在切换「' + group + '」→「' + name + '」…', '');
+    try {
+      const r = await scFetchJson('/__monitor/clash/select', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group: group, name: name }),
+      });
+      const g = (SC.clashGroups || []).find((x) => x.name === group);
+      if (g) { g.now = name; if (r.locked) g.lockedName = name; }
+      scSetMsg('scClashMsg', '已切换「' + group + '」→「' + name + '」' + (r.locked ? '；该组已锁定，锁定目标同步更新为新线路。' : '。'), 'ok');
+      await scLoadClashProxies(null, true);
+    } catch (e) {
+      scSetMsg('scClashMsg', '切换失败：' + e.message, 'bad');
+      await scLoadClashProxies(null, true);
+    } finally { if (el) el.disabled = false; }
+  }
+
+  async function scToggleClashLock(group, enable, btn) {
+    let name = '';
+    if (enable) {
+      const sel = Array.from(document.querySelectorAll('#scClashGroups select[data-clash-select]')).find((s) => s.dataset.clashSelect === group);
+      name = sel ? sel.value : '';
+    }
+    btn.disabled = true;
+    scSetMsg('scClashMsg', enable ? '正在锁定「' + group + '」→「' + name + '」…' : '正在解除「' + group + '」的锁定…', '');
+    try {
+      await scFetchJson('/__monitor/clash/lock', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group: group, enabled: enable, name: name }),
+      });
+      await scLoadClashProxies(null, true);
+      scSetMsg('scClashMsg', enable ? '已锁定「' + group + '」→「' + name + '」。之后每 15 秒核对，被切走自动恢复；可点「立即核对锁定」手动触发。' : '已解除「' + group + '」的锁定，之后不再干预该策略组。', 'ok');
+    } catch (e) {
+      scSetMsg('scClashMsg', (enable ? '锁定失败：' : '解锁失败：') + e.message, 'bad');
+      await scLoadClashProxies(null, true);
+    } finally { btn.disabled = false; }
+  }
+
+  async function scClashCheck(btn) {
+    btn.disabled = true;
+    scSetMsg('scClashMsg', '正在核对锁定…', '');
+    try {
+      const r = await scFetchJson('/__monitor/clash/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (r.ok) {
+        scSetMsg('scClashMsg', '核对完成：共 ' + (r.checked || 0) + ' 个锁定组，本次恢复 ' + ((r.restored || []).length) + ' 个被切走的线路' +
+          ((r.restored || []).length ? '（' + r.restored.map((x) => x.group + '：' + (x.from || '?') + ' → ' + x.to).join('；') + '）' : '') + '。', 'ok');
+      } else {
+        const errs = (r.errors || []).map((x) => x.group + '：' + x.error).join('；');
+        scSetMsg('scClashMsg', '核对未完全成功：' + (r.error || errs || '未知错误') + (r.error && errs ? '；' + errs : ''), 'bad');
+      }
+      if (SC.clash && SC.clash.configured) await scLoadClashProxies(null, true);
+    } catch (e) {
+      scSetMsg('scClashMsg', '核对失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scRefreshRelay() {
+    const el = $('scRelayState');
+    if (!el) return;
+    el.textContent = '检查中…';
+    try {
+      const j = await scFetchJson('/__monitor/relay');
+      if (j.running) {
+        el.innerHTML = '<b class="sc-ok">中继正在运行</b>：<code>' + esc(j.address || '') + '</code>。' +
+          (j.usedByGlobalProxy ? '当前全局出站代理正指向它。' : '当前全局出站代理没有指向它；如需使用，请在上方「全局出站代理」填 <code>' + esc(j.address || '') + '</code> 并保存。') +
+          '<div class="sc-hint">只监听本机回环。Docker / lite 包不含该中继；Windows 便携包可用 start-outbound-relay.bat 启动。</div>';
+      } else {
+        el.innerHTML = '<b>未检测到中继</b>：<code>' + esc(j.address || '') + '</code> 没有在监听' + (j.note ? '（' + esc(j.note) + '）' : '') +
+          '。需要给按进程分流的 VPN 用时，请先双击便携包里的 <code>start-outbound-relay.bat</code>，再刷新本状态。</div>';
+      }
+    } catch (e) {
+      el.innerHTML = '<b class="sc-bad">读取中继状态失败</b>：' + esc(e.message);
+    }
+  }
+
+  /* ---------------- WorkBuddy 计划 ---------------- */
+  function scFillWorkbuddy(cfg) {
+    const s = (cfg && cfg.config && cfg.config.schedule) || {};
+    const hours = (v, d) => (Array.isArray(v) && v.length ? v.join(', ') : d);
+    $('scWbCheckinOn').checked = s.checkin_enabled !== false;
+    $('scWbCheckinHours').value = hours(s.checkin_hours, '9, 21');
+    $('scWbTravelOn').checked = s.travel_enabled !== false;
+    $('scWbTravelHours').value = hours(s.travel_hours, '9, 21');
+    $('scWbActivityOn').checked = s.activity_enabled !== false;
+    $('scWbActivityHours').value = hours(s.activity_hours, '10');
+    $('scWbKeepaliveOn').checked = s.keepalive_enabled !== false;
+    $('scWbKeepaliveHours').value = hours(s.keepalive_hours, '22');
+  }
+
+  async function scLoadWorkbuddy(btn, quiet) {
+    if (btn) btn.disabled = true;
+    const state = $('scWbState');
+    state.className = 'sc-note';
+    state.textContent = '正在读取 WorkBuddy 面板配置…';
+    if (!quiet) scSetMsg('scWbMsg', '', '');
+    try {
+      const r = await scFetchJson('/wb/api/config');
+      SC.wbLoaded = true;
+      scFillWorkbuddy(r);
+      state.className = 'sc-note ok';
+      state.innerHTML = '已连接 WorkBuddy 面板并读取计划配置。修改后点下方「保存 WorkBuddy 计划」。';
+      return true;
+    } catch (e) {
+      SC.wbLoaded = false;
+      state.className = 'sc-note warn';
+      state.textContent = '无法读取 WorkBuddy 面板配置（' + e.message + '）。lite 包 / Docker / 未启动 wb2api 时没有该面板；Windows 便携包请确认 WorkBuddy 已启动，账号登录与更多设置可到 /wb/ 或 /panel/。';
+      return false;
+    } finally { if (btn) btn.disabled = false; }
+  }
+
+  function scParseHours(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return { list: [] };
+    const parts = raw.split(/[，,\s]+/).filter(Boolean);
+    const list = [];
+    for (const p of parts) {
+      if (!/^\d{1,2}$/.test(p)) return { error: '时段只能是 0–23 的整点数字，用逗号分隔：' + p };
+      const n = Number(p);
+      if (n < 0 || n > 23) return { error: '时段超出 0–23：' + p };
+      if (list.indexOf(n) < 0) list.push(n);
+    }
+    return { list: list };
+  }
+
+  async function scSaveWorkbuddy(btn) {
+    const fields = [['scWbCheckinHours', '签到时段'], ['scWbTravelHours', '猫猫旅行时段'], ['scWbActivityHours', '活跃上报时段'], ['scWbKeepaliveHours', 'Token 保活时段']];
+    const vals = {};
+    for (const f of fields) {
+      const r = scParseHours($(f[0]).value);
+      if (r.error) { scSetMsg('scWbMsg', f[1] + '：' + r.error, 'bad'); return; }
+      vals[f[0]] = r.list;
+    }
+    const schedule = {
+      checkin_enabled: $('scWbCheckinOn').checked, checkin_hours: vals.scWbCheckinHours,
+      travel_enabled: $('scWbTravelOn').checked, travel_hours: vals.scWbTravelHours,
+      activity_enabled: $('scWbActivityOn').checked, activity_hours: vals.scWbActivityHours,
+      keepalive_enabled: $('scWbKeepaliveOn').checked, keepalive_hours: vals.scWbKeepaliveHours,
+    };
+    btn.disabled = true;
+    scSetMsg('scWbMsg', '正在保存 WorkBuddy 计划…', '');
+    try {
+      const r = await scFetchJson('/wb/api/config', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schedule: schedule }),
+      });
+      const n = (r && Array.isArray(r.restart_required)) ? r.restart_required.length : 0;
+      await scLoadWorkbuddy(null, true);
+      scSetMsg('scWbMsg', '已保存并生效。' + (n ? '其中 ' + n + ' 项需重启 WorkBuddy 面板才生效。' : ''), 'ok');
+    } catch (e) {
+      scSetMsg('scWbMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  /* ---------------- 告警 · 日报 · 熔断 ---------------- */
+  function scMailList() {
+    const raw = $('scMailTo').value.split(/[,;，；\s]+/).map((s) => s.trim()).filter(Boolean);
+    const out = [];
+    for (const m of raw) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return { error: '收件邮箱格式不对：' + m };
+      if (out.indexOf(m) < 0) out.push(m);
+    }
+    if (out.length > 20) return { error: '最多 20 个收件邮箱' };
+    return { list: out };
+  }
+
+  function scUpdateBlockPreview() {
+    const el = $('scBlockPreview');
+    if (!el) return;
+    const on = $('scBlockEnabled').checked;
+    const pct = Number($('scBlockRatio').value) || 50;
+    const rawTh = String($('scThreshold').value).trim();
+    const th = Number(rawTh);
+    $('scBlockRatioHint').textContent = pct + '%';
+    let txt;
+    if (!on) {
+      txt = '已关闭：余额见底也会继续放行，只发提醒邮件。';
+    } else {
+      const base = rawTh !== '' && Number.isFinite(th)
+        ? ('全局阈值 ¥' + th.toFixed(2) + ' × ' + pct + '% = ¥' + (th * pct / 100).toFixed(2))
+        : ('全局阈值 × ' + pct + '%');
+      txt = '开启后：账号余额 ≤ 熔断线时，发往该上游的请求直接返回 402。当前按「' + base + '」计算（账号单独设了阈值时以账号阈值为准）。';
+    }
+    el.textContent = txt;
+    el.className = 'sc-note' + (on ? '' : ' warn');
+  }
+
+  function scFillAlert() {
+    const a = SC.alert || {};
+    $('scMailTo').value = (Array.isArray(a.to) ? a.to : []).join(', ');
+    $('scAlertEnabled').checked = a.enabled !== false;
+    $('scAlertRecover').checked = a.notifyOnRecover !== false;
+    $('scAlertPool').checked = a.notifyOnPoolDown !== false;
+    $('scAlertProbe').checked = a.notifyOnProbeFail !== false;
+    $('scThreshold').value = a.globalThreshold != null ? a.globalThreshold : 10;
+    const crRaw = Number(a.criticalRatio);
+    $('scCriticalRatio').value = Number.isFinite(crRaw) && crRaw > 0 && crRaw <= 1 ? Math.round(crRaw * 100) : 20;
+    $('scRemind').value = a.remindIntervalMin != null ? a.remindIntervalMin : 180;
+    $('scEta').value = a.etaDays != null ? a.etaDays : 3;
+    $('scDwell').value = a.recoverDwellMin != null ? a.recoverDwellMin : 30;
+    $('scReportEnabled').checked = a.reportEnabled === true;
+    $('scReportHour').value = a.reportHour != null ? a.reportHour : 9;
+    $('scSmtpHost').value = a.smtpHost || '';
+    $('scSmtpPort').value = a.smtpPort || 465;
+    $('scSmtpUser').value = a.smtpUser || '';
+    $('scSmtpPass').value = '';
+    $('scSmtpSecure').checked = a.smtpSecure !== false;
+    $('scFromName').value = a.fromName != null ? a.fromName : 'AI 用量监控';
+    $('scBlockEnabled').checked = a.blockEnabled !== false;
+    $('scBlockUseEstimate').checked = a.blockUseEstimate !== false;
+    $('scBlockNotify').checked = a.notifyOnBlock !== false;
+    $('scBlockNotifyRecover').checked = a.notifyOnUnblock !== false;
+    const brRaw = Number(a.blockRatio);
+    const brPct = Number.isFinite(brRaw) && brRaw > 0 && brRaw <= 1 ? Math.round(brRaw * 100) : 50;
+    $('scBlockRatio').value = brPct;
+    scUpdateBlockPreview();
+    const muted = a.gateMuted && typeof a.gateMuted === 'object' ? Object.keys(a.gateMuted).length : 0;
+    $('scGateMuteHint').textContent = muted ? ('当前已忽略 ' + muted + ' 条') : '当前没有忽略任何提示';
+    const to = Array.isArray(a.to) ? a.to.filter(Boolean) : [];
+    const box = $('scMailState');
+    if (!a.smtpUser) {
+      box.className = 'sc-note warn';
+      box.textContent = '还没配置发件邮箱，告警与日报邮件不会发出。';
+    } else if (!to.length) {
+      box.className = 'sc-note warn';
+      box.textContent = '还没填收件邮箱，告警与日报邮件不会发出。';
+    } else {
+      box.className = 'sc-note ok';
+      box.textContent = '已配置 ' + to.length + ' 个收件邮箱；发件通道 ' + a.smtpUser + '。';
+    }
+    scSetMsg('scAlertMsg', '', '');
+  }
+
+  function scReadNum(id, label, opt) {
+    opt = opt || {};
+    const raw = String($(id).value).trim();
+    if (raw === '') return { error: label + '不能为空' };
+    if (!/^-?\d+(\.\d+)?$/.test(raw)) return { error: label + '必须是数字' };
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return { error: label + '不是有效数字' };
+    if (opt.integer && !Number.isInteger(n)) return { error: label + '必须是整数' };
+    if (opt.min != null && n < opt.min) return { error: label + '不能小于 ' + opt.min };
+    if (opt.max != null && n > opt.max) return { error: label + '不能大于 ' + opt.max };
+    return { value: n };
+  }
+
+  async function scSaveAlert(btn) {
+    const mails = scMailList();
+    if (mails.error) { scSetMsg('scAlertMsg', mails.error, 'bad'); return; }
+    const specs = [
+      ['scThreshold', '全局提醒阈值', { min: 0, max: 1e9 }, 'thr'],
+      ['scRemind', '持续提醒间隔', { integer: true, min: 1, max: 100000 }, 'remind'],
+      ['scEta', '按消耗速度预警天数', { min: 0, max: 3650 }, 'eta'],
+      ['scCriticalRatio', '告急线比例', { integer: false, min: 1, max: 100 }, 'criticalPct'],
+      ['scDwell', '恢复确认冷静期', { integer: true, min: 0, max: 10080 }, 'dwell'],
+      ['scReportHour', '日报发送时间', { integer: true, min: 0, max: 23 }, 'hour'],
+      ['scSmtpPort', 'SMTP 端口', { integer: true, min: 1, max: 65535 }, 'port'],
+    ];
+    const v = {};
+    for (const s of specs) {
+      const r = scReadNum(s[0], s[1], s[2]);
+      if (r.error) { scSetMsg('scAlertMsg', r.error, 'bad'); return; }
+      v[s[3]] = r.value;
+    }
+    const smtpHost = $('scSmtpHost').value.trim();
+    const smtpUser = $('scSmtpUser').value.trim();
+    if ($('scAlertEnabled').checked && (!smtpHost || !smtpUser)) {
+      scSetMsg('scAlertMsg', '已启用邮件告警，请先填写 SMTP 服务器与发件邮箱。', 'bad');
+      return;
+    }
+    const payload = {
+      enabled: $('scAlertEnabled').checked,
+      notifyOnRecover: $('scAlertRecover').checked,
+      notifyOnPoolDown: $('scAlertPool').checked,
+      notifyOnProbeFail: $('scAlertProbe').checked,
+      to: mails.list,
+      globalThreshold: v.thr,
+      remindIntervalMin: v.remind,
+      etaDays: v.eta,
+      recoverDwellMin: v.dwell,
+      criticalRatio: v.criticalPct / 100,
+      reportEnabled: $('scReportEnabled').checked,
+      reportHour: v.hour,
+      blockEnabled: $('scBlockEnabled').checked,
+      blockRatio: Math.min(1, Math.max(0.1, (Number($('scBlockRatio').value) || 50) / 100)),
+      blockUseEstimate: $('scBlockUseEstimate').checked,
+      notifyOnBlock: $('scBlockNotify').checked,
+      notifyOnUnblock: $('scBlockNotifyRecover').checked,
+      smtpHost: smtpHost,
+      smtpPort: v.port,
+      smtpUser: smtpUser,
+      smtpSecure: $('scSmtpSecure').checked,
+      fromName: $('scFromName').value.trim() || 'AI 用量监控',
+    };
+    const pass = $('scSmtpPass').value.trim();
+    if (pass) payload.smtpPass = pass;          // 留空＝保持已保存的授权码不变
+    btn.disabled = true;
+    scSetMsg('scAlertMsg', '正在保存…', '');
+    try {
+      const r = await scFetchJson('/usage/api/alert', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      if (r.alert) SC.alert = r.alert;
+      scFillAlert();
+      scSetMsg('scAlertMsg', '已保存并立即生效。', 'ok');
+      // 与用量面板保存时一致：立即按新阈值 / 熔断线重算一次（不等下一轮定时刷新）
+      fetch('/usage/api/refresh', { method: 'POST' }).catch(() => {});
+    } catch (e) {
+      scSetMsg('scAlertMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scTestMail(btn) {
+    scSetMsg('scAlertMsg', '正在用已保存的配置发送测试邮件…', '');
+    btn.disabled = true;
+    try {
+      const r = await scFetchJson('/usage/api/alert/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = r.result || {};
+      if (r.ok !== false && res.ok !== false && res.sent !== false) {
+        scSetMsg('scAlertMsg', '测试邮件已发送' + (res.recipients ? '（' + res.recipients + ' 个收件人）' : '') + '，请查收收件箱 / 垃圾箱。', 'ok');
+      } else {
+        scSetMsg('scAlertMsg', '发送失败：' + (res.reason || res.error || r.error || '未知原因'), 'bad');
+      }
+    } catch (e) {
+      scSetMsg('scAlertMsg', '发送失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scRestoreGate(btn) {
+    const a = SC.alert || {};
+    const muted = a.gateMuted && typeof a.gateMuted === 'object' ? Object.keys(a.gateMuted).length : 0;
+    if (!muted) { scSetMsg('scAlertMsg', '当前没有已忽略的熔断提示。', ''); return; }
+    btn.disabled = true;
+    try {
+      const r = await scFetchJson('/usage/api/alert', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gateMuted: {} }),
+      });
+      if (r.alert) SC.alert = r.alert;
+      scFillAlert();
+      scSetMsg('scAlertMsg', '已恢复 ' + muted + ' 条被忽略的熔断提示。', 'ok');
+    } catch (e) {
+      scSetMsg('scAlertMsg', '恢复失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  /* ---------------- 运行参数 ---------------- */
+  function scRenderRuntime() {
+    const d = SC.data || {};
+    const list = (d.fields || []).filter((f) => f.group === 'runtime');
+    const box = $('scRuntimeFields');
+    box.innerHTML = list.map((f) => {
+      const range = f.type === 'int' ? (f.min + ' – ' + f.max) : '';
+      const pending = f.pendingRestart ? ' <span class="sc-tag warn">待重启生效</span>' : '';
+      return '<div class="sc-field" data-key="' + esc(f.key) + '">' +
+        '<label for="scf_' + esc(f.key) + '">' + esc(f.label) + '<code class="sc-key">' + esc(f.key) + '</code>' + pending + '</label>' +
+        '<input id="scf_' + esc(f.key) + '" data-sc-field="' + esc(f.key) + '" type="' + (f.type === 'int' ? 'number' : 'text') + '"' +
+          (f.type === 'int' ? ' min="' + f.min + '" max="' + f.max + '" step="1"' : '') +
+          ' value="' + esc(f.value || '') + '" placeholder="默认：' + esc(f.def) + '" spellcheck="false" autocomplete="off">' +
+        '<div class="sc-hint">' + esc(f.hint) + (range ? ' <span class="sc-dim">范围 ' + esc(range) + '；留空＝用默认值。</span>' : '') + '</div>' +
+      '</div>';
+    }).join('') || '<div class="empty">读取中…</div>';
+    const pend = d.pendingRestart || [];
+    const note = $('scRuntimeNote');
+    if (pend.length) {
+      note.className = 'sc-note warn';
+      note.textContent = '⚠ 有 ' + pend.length + ' 项已保存但尚未生效：' + pend.map(scFieldLabel).join('、') + '。请关闭 LLM Gateway 窗口后重新运行 start-gateway.bat（Docker：docker compose up -d 重建容器）。';
+    } else {
+      note.className = 'sc-note';
+      note.textContent = SC_RUNTIME_NOTE;
+    }
+    scSetMsg('scRuntimeMsg', '', '');
+  }
+
+  async function scSaveRuntime(btn) {
+    const values = {};
+    document.querySelectorAll('#scRuntimeFields [data-sc-field]').forEach((el) => {
+      values[el.dataset.scField] = String(el.value).trim();
+    });
+    if (!Object.keys(values).length) return;
+    btn.disabled = true;
+    scSetMsg('scRuntimeMsg', '正在保存…', '');
+    try {
+      const r = await scFetchJson('/__monitor/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values }),
+      });
+      SC.data = Object.assign({}, r.state || {}, { proxyRuntime: r.proxyRuntime || null });
+      scRenderRuntime();
+      if (!r.changed || !r.changed.length) {
+        scSetMsg('scRuntimeMsg', '没有改动，无需保存。', '');
+      } else {
+        const labels = r.changed.map(scFieldLabel).join('、');
+        if (r.needsRestart) {
+          scSetMsg('scRuntimeMsg', '已保存到 gateway.env：' + labels + '。需重启网关后生效：关闭 LLM Gateway 窗口后重新运行 start-gateway.bat（Docker：docker compose up -d 重建容器）。', 'ok');
+        } else {
+          scSetMsg('scRuntimeMsg', '已保存并立即生效：' + labels + '。', 'ok');
+        }
+      }
+    } catch (e) {
+      scSetMsg('scRuntimeMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  /* ---------------- 关于与数据 ---------------- */
+  function scFillAbout() {
+    const d = SC.data || {};
+    $('scAboutVersion').textContent = d.version ? ('v' + d.version) : '—';
+    $('scAboutOrigin').textContent = location.origin || '—';
+    const v = SC.versions || {};
+    $('scAboutNode').textContent = v.node ? (String(v.node) + ' · ' + String(v.platform || '')) : '—';
+  }
+
+  function scFillUsagePrefs() {
+    const s = SC.settings || {};
+    $('scUsageInterval').value = s.refreshIntervalSec || 300;
+    $('scUsageCompact').value = s.compactMode ? 'yes' : 'no';
+    $('scUsageAutoRefresh').value = s.autoRefresh === false ? 'no' : 'yes';
+    $('scSyncToken').value = '';
+    scRenderSyncState();
+    scSetMsg('scUsageMsg', '', '');
+    scSetMsg('scSyncMsg', '', '');
+  }
+
+  function scRenderSyncState() {
+    const set = !!(SC.settings && SC.settings.syncTokenSet);
+    $('scSyncState').innerHTML = set
+      ? '<b class="sc-ok">已设置同步令牌</b>：接口不会回显；导出账号凭据必须携带正确令牌，否则 401。忘记令牌可重新生成并保存。'
+      : '<b>尚未设置同步令牌</b>：当前导出账号凭据一律 403。请在下方填写或生成令牌后保存。';
+  }
+
+  async function scSaveUsagePrefs(btn) {
+    const iv = scReadNum('scUsageInterval', '自动刷新间隔', { integer: true, min: 10, max: 86400 });
+    if (iv.error) { scSetMsg('scUsageMsg', iv.error, 'bad'); return; }
+    btn.disabled = true;
+    scSetMsg('scUsageMsg', '正在保存…', '');
+    try {
+      const r = await scFetchJson('/usage/api/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          refreshIntervalSec: iv.value,
+          compactMode: $('scUsageCompact').value === 'yes',
+          autoRefresh: $('scUsageAutoRefresh').value !== 'no',
+        }),
+      });
+      if (r.settings) SC.settings = r.settings;
+      scFillUsagePrefs();
+      scSetMsg('scUsageMsg', '已保存并立即生效。', 'ok');
+    } catch (e) {
+      scSetMsg('scUsageMsg', '保存失败：' + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+
+  async function scSaveSyncToken(clear, btn) {
+    const input = $('scSyncToken').value.trim();
+    if (!clear && !input) { scSetMsg('scSyncMsg', '请输入新令牌，或点「生成随机令牌」。留空不会改变已保存的令牌。', 'bad'); return; }
+    if (!clear && input === '******') { scSetMsg('scSyncMsg', '****** 是掩码占位符，请填写新令牌。', 'bad'); return; }
+    if (btn) btn.disabled = true;
+    scSetMsg('scSyncMsg', '正在保存…', '');
+    try {
+      const payload = clear ? { clearSyncToken: true } : { syncToken: input };
+      const r = await scFetchJson('/usage/api/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      if (r.settings) SC.settings = Object.assign({}, SC.settings || {}, r.settings);
+      $('scSyncToken').value = '';
+      scRenderSyncState();
+      scSetMsg('scSyncMsg', clear ? '已清除同步令牌；导出账号凭据将返回 403。' : '已保存同步令牌。页面不再显示它，请确认你已复制保存。', 'ok');
+    } catch (e) {
+      scSetMsg('scSyncMsg', '保存失败：' + e.message, 'bad');
+    } finally { if (btn) btn.disabled = false; }
+  }
+
+  /* ---------------- 打开 / 切换 / 关闭 ---------------- */
+  function scSwitchTab(tab) {
+    if (SC_TABS.indexOf(tab) < 0) tab = 'proxy';
+    SC.tab = tab;
+    document.querySelectorAll('#scNav .sc-tab').forEach((b) => b.classList.toggle('active', b.dataset.sc === tab));
+    document.querySelectorAll('#settingsCenter .sc-panel').forEach((p) => p.classList.toggle('active', p.dataset.scPanel === tab));
+    const main = document.querySelector('#settingsCenter .sc-main');
+    if (main) main.scrollTop = 0;
+    if (tab === 'upstreams') {
+      scRenderUps();
+      poll().then(scRenderUps).catch(() => {});
+    }
+    if (tab === 'proxy') { scRenderClashGroups(); }
+  }
+
+  function closeSettingsCenter() {
+    if ($('upModal') && $('upModal').classList.contains('show')) return;
+    $('settingsCenter').classList.remove('show');
+    SC.open = false;
+  }
+
+  async function openSettingsCenter(tab) {
+    $('settingsCenter').classList.add('show');
+    // v22.3.0：异步读取期间标记 loading；读完后一次性重绘，避免用户刚点的「清空代理」被迟到的首次渲染重置。
+    $('settingsCenter').dataset.loading = '1';
+    SC.open = true;
+    // 未指定分类时：首次打开默认「出站代理」，之后保留上次所在分类
+    scSwitchTab(tab || SC.lastTab || 'proxy');
+    SC.lastTab = SC.tab;
+    try {
+      const [d, b, c] = await Promise.all([
+        scFetchJson('/__monitor/settings'),
+        scFetchJson('/usage/api/bootstrap').catch((e) => { console.warn('[settings] 读取告警配置失败', e); return null; }),
+        scFetchJson('/__monitor/clash/config').catch(() => null),
+      ]);
+      SC.data = d;
+      if (b) {
+        SC.alert = b.alert || {};
+        SC.settings = b.settings || {};
+        SC.versions = b.versions || {};
+        SC.alertReady = true;
+        if (SC.tab === 'alert') scFillAlert();
+        scFillUsagePrefs();
+      } else {
+        SC.alertReady = false;
+        $('scMailState').className = 'sc-note warn';
+        $('scMailState').textContent = '读取告警配置失败：用量面板（/usage/）尚未就绪，请稍后重新打开设置中心。';
+      }
+      scRenderProxy();
+      scRenderRuntime();
+      scFillAbout();
+      scRenderUps();
+      if (c) scFillClashConfig(c); else { SC.clash = { configured: false }; scRenderClashGroups(); }
+      if (SC.clash && SC.clash.configured) {
+        scLoadClashProxies(null, true).then((ok) => {
+          if (ok && SC.clashGroups) {
+            const usable = SC.clashGroups.filter((g) => g.canLock).length;
+            scSetMsg('scClashMsg', '控制器已连接：共 ' + SC.clashGroups.length + ' 个策略组，' + usable + ' 个 Selector 可手动选择/锁定。', 'ok');
+          }
+        });
+      }
+      scRefreshRelay();
+      if (SC.tab === 'workbuddy') scLoadWorkbuddy(null, true);
+    } catch (e) {
+      showToast('读取设置失败：' + e.message, 'err', 4000);
+    } finally {
+      $('settingsCenter').dataset.loading = '0';
+    }
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  $('btnSettingsCenter').addEventListener('click', () => openSettingsCenter());
+  $('scClose').addEventListener('click', closeSettingsCenter);
+  $('settingsCenter').addEventListener('click', (e) => {
+    if (e.target === $('settingsCenter')) { closeSettingsCenter(); return; }
+    const upBtn = e.target.closest ? e.target.closest('.sc-up-edit') : null;
+    if (upBtn) scEditUpstream(upBtn.dataset.name);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('settingsCenter').classList.contains('show') && !$('upModal').classList.contains('show')) closeSettingsCenter();
+  });
+  document.querySelectorAll('#scNav .sc-tab').forEach((b) => b.addEventListener('click', () => {
+    scSwitchTab(b.dataset.sc);
+    SC.lastTab = SC.tab;
+    if (SC.tab === 'alert' && SC.alertReady) scFillAlert();
+    if (SC.tab === 'workbuddy') scLoadWorkbuddy(null, true);
+  }));
+  $('scUpAdd').addEventListener('click', () => scEditUpstream(null));
+  $('scProxySave').addEventListener('click', () => scSaveProxy($('scProxySave')));
+  $('scProxyTest').addEventListener('click', () => scTestProxy($('scProxyTest')));
+  $('scProxyClear').addEventListener('click', () => {
+    SC.clearProxy = !SC.clearProxy;
+    $('scProxyClear').classList.toggle('active', SC.clearProxy);
+    $('scProxyInput').value = '';
+    scSetMsg('scProxyMsg', SC.clearProxy ? '已标记清空：点「保存代理设置」后立即生效，网关将恢复全部直连。' : '已取消清空。', '');
+  });
+  $('scProxyInput').addEventListener('input', () => {
+    if (SC.clearProxy && $('scProxyInput').value.trim()) {
+      SC.clearProxy = false;
+      $('scProxyClear').classList.remove('active');
+    }
+  });
+  $('scAlertSave').addEventListener('click', () => scSaveAlert($('scAlertSave')));
+  $('scBtnTestMail').addEventListener('click', () => scTestMail($('scBtnTestMail')));
+  $('scRestoreGate').addEventListener('click', () => scRestoreGate($('scRestoreGate')));
+  ['scThreshold', 'scBlockRatio', 'scBlockEnabled'].forEach((id) => {
+    $(id).addEventListener('input', scUpdateBlockPreview);
+    $(id).addEventListener('change', scUpdateBlockPreview);
+  });
+  $('scRuntimeSave').addEventListener('click', () => scSaveRuntime($('scRuntimeSave')));
+  $('scRuntimeReload').addEventListener('click', async () => {
+    try {
+      SC.data = await scFetchJson('/__monitor/settings');
+      scRenderRuntime();
+      scRenderProxy();
+      scSetMsg('scRuntimeMsg', '已重新读取 gateway.env，未保存的修改已丢弃。', '');
+    } catch (e) {
+      scSetMsg('scRuntimeMsg', '读取失败：' + e.message, 'bad');
+    }
+  });
+  $('scUsageSave').addEventListener('click', () => scSaveUsagePrefs($('scUsageSave')));
+  $('scSyncGen').addEventListener('click', () => {
+    const bytes = new Uint8Array(24);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    const token = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    $('scSyncToken').value = token;
+    scSetMsg('scSyncMsg', '已生成随机令牌并填入输入框。请先复制保存，再点「保存同步令牌」；保存后页面不再显示它。', '');
+  });
+  $('scSyncSave').addEventListener('click', () => scSaveSyncToken(false, $('scSyncSave')));
+  $('scSyncClear').addEventListener('click', () => {
+    if (!confirm('确定清除已保存的同步令牌？清除后导出账号凭据会被拒绝（403），直到重新设置。')) return;
+    scSaveSyncToken(true, $('scSyncClear'));
+  });
+  $('scClashSave').addEventListener('click', () => scSaveClashConfig($('scClashSave')));
+  $('scClashLoad').addEventListener('click', () => scLoadClashProxies($('scClashLoad')));
+  $('scClashCheck').addEventListener('click', () => scClashCheck($('scClashCheck')));
+  $('scRelayRefresh').addEventListener('click', scRefreshRelay);
+  $('scWbReload').addEventListener('click', () => scLoadWorkbuddy($('scWbReload')));
+  $('scWbSave').addEventListener('click', () => scSaveWorkbuddy($('scWbSave')));
+  $('settingsCenter').addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.classList && t.classList.contains('sc-up-proxy-sel')) { scSaveUpProxy(t.dataset.name, t.value); return; }
+    if (t.matches && t.matches('select[data-clash-select]')) { scSelectClashNode(t.dataset.clashSelect, t.value, t); return; }
+  });
+  $('scClashGroups').addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('[data-clash-lock]') : null;
+    if (btn) scToggleClashLock(btn.dataset.clashLock, btn.dataset.clashEnable === '1', btn);
+  });
 
   /* 可滚动列表底部渐隐：滚到底就取消，避免「看起来只有这么多」 */
   function initFadeScroll() {

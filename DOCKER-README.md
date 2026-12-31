@@ -1,4 +1,4 @@
-# 自托管 LLM 网关：13 类上游统一成 OpenAI 兼容地址，多 Key 轮换、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
+# 自托管 LLM 网关：13 类上游统一成 OpenAI 兼容地址、候选地址探活、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
 
 > 一个地址接所有模型。
 
@@ -61,7 +61,7 @@ curl http://<主机IP>:8999/v1/chat/completions \
 ## 4. 能力清单
 
 - 13 类上游统一接入，OpenAI 兼容，客户端只配一个 base_url
-- 同一上游多 Key 自动轮换，失败切换，恢复放回
+- 同一上游可配多个候选地址自动探活择优；每个上游一个 API Key（无多 Key 轮换），失败重试并在熔断时转移
 - 并发排队 + 429 退避重试，不会把上游打爆
 - 额度不足或连续失败自动熔断并切换通道
 - 实时监控、逐模型用量、延迟测速
@@ -146,7 +146,7 @@ docker compose up -d
 
 ## 7. 与 Windows 版的差异
 
-Docker 版包含模型转发、多 Key 轮换、熔断切换、实时监控、用量统计、测速、告警与日报。
+Docker 版包含模型转发、候选地址探活、失败重试、排队限流、余额熔断与自动转移、实时监控、用量统计、测速、告警与日报。
 **WorkBuddy 账号池仅 Windows 版提供**（签到、余额刷新、成长任务、自动计划），
 它依赖 Windows 程序 `wb2api.exe`，Linux 容器无法运行。
 Docker 镜像里不含 `runtime/`，`/workbuddy/v1/*` 不可用，其余功能不受影响。
@@ -193,6 +193,18 @@ Docker 镜像里不含 `runtime/`，`/workbuddy/v1/*` 不可用，其余功能�
 
 ## 10. 镜像与版本
 
-- 镜像标签与程序版本对齐：`llm-gateway:v22.1.0`，同时打 `latest` 时生产请用具体版本号
+- 镜像标签与程序版本对齐：`llm-gateway:v22.3.0`，同时打 `latest` 时生产请用具体版本号
 - 构建：`docker compose -f docker-compose.build.yml build`
-- 本版本代码与 Windows 版同源同版本（v22.1.0），`app/` 31 个文件（含 `data/.gitkeep` 占位）逐字节相同；账号池仍为 Windows 独有
+- 本版本代码与 Windows 版同源同版本（v22.3.0），`app/` 逐字节相同；账号池仍为 Windows 独有
+
+### 设置中心（v22.3.0）在 Docker 下的说明
+
+- 主面板右上角齿轮「设置」→ 六个分类：出站代理、上游与模型、告警 · 日报 · 熔断、WorkBuddy、运行参数、关于与数据。
+- `docker-compose.yml` 已把宿主机 `gateway.env` 挂载到容器内 `/config/gateway.env`，并用 `GATEWAY_ENV_FILE=/config/gateway.env` 告诉网关。
+  因此在页面「设置 → 出站代理」保存会直接改宿主机 `gateway.env`，**立即生效**（无需重启容器）；
+  在「设置 → 运行参数」保存也会写回宿主机 `gateway.env`，但需要执行 **`docker compose up -d` 重建容器**后才生效（`docker compose restart` 不会重新读取 env_file）。
+- 改了 `PORT` 还要同步改 `docker-compose.yml` 的 `ports` 映射；`TZ` 已改由 `gateway.env` 提供（不再写死在 compose 的 environment 里）。
+- 如果不用 compose、直接 `docker run`：请自行挂载配置文件并设置 `GATEWAY_ENV_FILE`，例如
+  `-v /your/gateway.env:/config/gateway.env -e GATEWAY_ENV_FILE=/config/gateway.env`，并持久化 `/app/data`；否则页面保存只写到容器临时层，重建容器即丢失。
+- 设置中心与其它面板一样没有额外鉴权，不要把端口直接映射到公网。
+- v22.3.0 修复了上游保存互相重置、订阅链接被误判为代理、auto 按名字误路由等问题；Clash 控制器、中继与 WorkBuddy 在 Docker 中的可用性边界见 README。Docker 引擎本身未在本机实测。

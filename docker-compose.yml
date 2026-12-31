@@ -1,5 +1,5 @@
 # 自托管 LLM 网关：13 类上游统一成 OpenAI 兼容地址，
-# 多 Key 轮换、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
+# 候选地址探活、排队重试、额度与余额熔断自动切换，附带实时监控与用量日报。
 #
 # 本文件是「挂载代码卷」模式：不构建镜像，直接用官方 node 运行时跑 ./app。
 # 改完代码 docker compose restart 即生效，适合自己维护源码的场景。
@@ -22,19 +22,29 @@ services:
       # 与 gateway.env 保持一致即可；这里显式声明，避免 env_file 缺失时静默用默认值
       DATA_DIR: /app/data
       USAGE_DATA_DIR: /app/data/usage
-      TZ: Asia/Shanghai
+      # TZ 交给 gateway.env（env_file），这样在页面「设置中心 → 运行参数」里改时区后重建容器能生效
+      # 设置中心：容器内通过这个路径读写挂载进来的 gateway.env（见下方 volumes）
+      GATEWAY_ENV_FILE: /config/gateway.env
 
     volumes:
       # 代码目录只读挂载，容器不能改代码
       - ./app:/app:ro
       # 数据目录必须持久化，否则重建容器丢全部上游 Key 与用量
       - ./data:/app/data
+      # 设置中心：把宿主机的 gateway.env 可写地挂进容器，页面里保存的出站代理 / 运行参数才会写回宿主机
+      - ./gateway.env:/config/gateway.env
 
     ports:
       # 监听 0.0.0.0，同网段都能访问。
       # 只允许本机访问改成 "127.0.0.1:8999:8999"。默认无鉴权，别直接映射公网。
       - "8999:8999"
 
+    # 设置中心提示：
+    # - 在页面「设置 → 出站代理」保存后立即生效，无需重建容器；
+    # - 「运行参数」保存后会写回宿主机 gateway.env，需要 `docker compose up -d` 重建容器才生效
+    #   （env_file 只在创建容器时读取，restart 不会重新读取）；
+    # - 端口由 env_file 的 PORT 决定，若改了 PORT 还要同步修改上面的 ports 映射。
+    #
     # 限制内存，避免异常增长拖垮整机；机器小可以改小或删掉
     mem_limit: 1g
 

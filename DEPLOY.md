@@ -1,17 +1,15 @@
 # 自托管 LLM 网关 · Docker 部署说明
 
 一个地址接所有模型。把 DeepSeek、智谱 GLM、腾讯混元、Kimi、OpenRouter 等 13 类上游
-统一成 OpenAI 兼容地址，多 Key 轮换、排队重试、额度与余额熔断自动切换，
+统一成 OpenAI 兼容地址、候选地址探活、排队重试、额度与余额熔断自动切换，
 附带实时监控、用量统计、测速、告警与每日日报。
 
 不需要数据库，不需要 npm install，一个容器 + 一个数据目录就能跑。
 
-> 包内程序版本：**v22.1.0**，与 Windows 版同源同版本，
-> `app/` 31 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
-> 本版为缺陷修复（递增修订号）：新增网关侧国际版 WorkBuddy 签到补全
-> （app/lib/wb-intl-checkin.js、app/wb-router.js、app/proxy.js），仅影响 Windows 端
-> wb2api 账号池；第三方二进制未改动。完整说明见 `docs/RELEASE-NOTES-v22.1.0.md`。
-> 详见 `docs/WB2API-PATCH.md`。
+> 包内程序版本：**v22.3.0**，与 Windows 版同源同版本，
+> `app/` 33 个文件（含 `data/.gitkeep` 占位）逐字节相同（md5 全一致）。
+> 本版为缺陷修复 + 新功能（递增次版本号）：修复出站代理/上游出口，接入 Clash Verge/Meta 控制器线路选择与锁定，补齐设置中心入口。
+> Docker 引擎本身未在本机实测；完整说明见 `docs/RELEASE-NOTES-v22.3.0.md`。
 
 ---
 
@@ -25,7 +23,7 @@ llm-gateway-docker/
 ├── gateway.env               全部环境变量，通常只需要改 TARGETS
 ├── DOCKER-README.md          完整说明（能力清单、配置表、FAQ）
 ├── DEPLOY.md               本文件
-├── app/                      程序本体（31 个文件）
+├── app/                      程序本体（25 个文件）
 │   ├── proxy.js              网关主程序
 │   ├── usage-router.js       用量面板后端
 │   ├── wb-router.js          WorkBuddy 账号池路由（容器内不可用，见第 6 节）
@@ -124,7 +122,7 @@ tar czf llm-gateway-data-$(date +%Y%m%d).tar.gz data/ secrets/
 
 ## 6. 与 Windows 版的差异
 
-Docker 版完整可用：模型转发、多 Key 轮换、失败切换、排队重试、熔断与自动转移、
+Docker 版完整可用：模型转发、候选地址探活、失败重试、排队限流、熔断与自动转移、
 实时监控、逐模型用量、测速、池级告警、见底预警、每日日报。
 
 **WorkBuddy 账号池仅 Windows 版提供**（签到、余额刷新、成长任务、自动计划）。

@@ -38,8 +38,17 @@ function request(targetUrl, opts = {}) {
     }
 
     const started = Date.now();
-    // 出站代理（p06）：配了 OUTBOUND_PROXY 时，这里的探测/余额查询等也走同一条隧道；默认直连。
-    const pa = proxyAgent.fromEnv();
+    // 出站代理：这里的余额 / 用量查询也必须遵守策略。
+    // v22.3.0 修复：旧实现配了 OUTBOUND_PROXY 就把所有查询无条件塞进代理，
+    // 导致国内账号的余额查询在代理异常时全部失败刷屏。现在：
+    //   auto → 只有明确海外域名走全局代理；国内 / 未知域名直连；
+    //   all  → 全部走全局代理；
+    //   opts.proxy === true/false 可显式覆盖；地址无效时按直连。
+    let pa = null;
+    if (opts.proxy !== false) {
+      try { pa = proxyAgent.fromEnv(); } catch (_) { pa = null; }
+    }
+    const useProxy = !!pa && (opts.proxy === true || proxyAgent.shouldProxyHost(u.hostname));
     const reqOpts = {
       protocol: u.protocol,
       hostname: u.hostname,
@@ -51,7 +60,7 @@ function request(targetUrl, opts = {}) {
       // DNS 带 4s 超时 + 60s 缓存；宿主 DNS 抽风时不会整段挂死
       lookup: net.lookup,
     };
-    if (pa) reqOpts.agent = u.protocol === 'https:' ? pa.https : pa.http;
+    if (useProxy) reqOpts.agent = u.protocol === 'https:' ? pa.https : pa.http;
     const req = mod.request(
       reqOpts,
       (res) => {
